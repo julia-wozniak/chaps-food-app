@@ -186,7 +186,7 @@
   "Maks. 20 MB · 50 stron": "Max. 20 MB · 50 pages",
   "Wybierz PDF": "Choose PDF",
   "Dokument zostanie przekazany do AI Gateway i OpenAI. Odczyt jest płatny według zużycia; cena zależy od liczby stron i długości wyniku. Zdjęcia nie są generowane automatycznie. PDF nie jest przechowywany w aplikacji — zapisujemy prywatny wynik na Twoim koncie.": "The document will be sent to AI Gateway and OpenAI. Extraction is charged by usage; the price depends on the page count and output length. Photos are not generated automatically. The PDF is not stored in the app — only the private result is saved to your account.",
-  "Zgadzam się na przekazanie PDF do AI i koszt odczytu z salda Lovable.": "I agree to send the PDF to AI and pay for extraction from my Lovable balance.",
+  "Zgadzam się na przekazanie PDF do AI i koszt odczytu z mojego klucza API Anthropic.": "I agree to send the PDF to AI and pay for extraction with my Anthropic API key.",
   "Odczytywanie jadłospisu…": "Reading meal plan…",
   "Wyodrębnij przepisy": "Extract recipes",
   "Odczyt może potrwać kilka minut. Nie zamykaj tej strony.": "Extraction may take a few minutes. Keep this page open.",

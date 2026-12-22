@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuthState } from "@/lib/auth-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { lovable } from "@/integrations/lovable/index";
 export function AccountForm() {
   const { t } = useLanguage();
   const { userId, ready } = useAuthState();
@@ -99,27 +98,20 @@ export function AccountForm() {
               setError("");
               setMessage("");
               try {
-                const result = await lovable.auth.signInWithOAuth("google", {
-                  redirect_uri: `${window.location.origin}/auth`,
-                  extraParams: {
-                    prompt: "select_account",
+                // Supabase redirects to Google; on return supabase-js reads the session from the URL.
+                const { error } = await supabase.auth.signInWithOAuth({
+                  provider: "google",
+                  options: {
+                    redirectTo: `${window.location.origin}/profil`,
+                    queryParams: { prompt: "select_account" },
                   },
                 });
-                if (result.error) {
+                if (error) {
                   setError(
                     t("Nie udało się zalogować przez Google. Spróbuj ponownie lub użyj e-maila."),
                   );
                   return;
                 }
-                if (result.redirected) return;
-                const { data, error } = await supabase.auth.getUser();
-                if (error || !data.user) {
-                  setError(t("Nie udało się potwierdzić logowania Google. Spróbuj ponownie."));
-                  return;
-                }
-                await navigate({
-                  to: "/profil",
-                });
               } catch {
                 setError(t("Nie udało się połączyć z Google. Spróbuj ponownie lub użyj e-maila."));
               } finally {

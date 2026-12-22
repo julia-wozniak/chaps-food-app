@@ -1,16 +1,5 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
-
-- PDF recipe import uses authenticated TanStack server functions and the AI Gateway SDK Responses surface with inline PDF input; this avoids a separate parser charge for this scope.
-- Recipe extraction results are owner-scoped JSON documents in Lovable Cloud, with editable review before approval; original PDFs stay temporary in the browser rather than being retained by the app.
+- PDF recipe import uses authenticated TanStack server functions and the Claude API (Anthropic SDK, server-only ANTHROPIC_API_KEY) with the PDF sent inline as a document block and structured JSON output; the SDK runs with retries off so a paid read is never repeated automatically.
+- Recipe extraction results are owner-scoped JSON documents in Supabase, with editable review before approval; original PDFs stay temporary in the browser rather than being retained by the app.
 - Paid imports are deduplicated by owner and file hash before inference; uncertain outcomes are not automatically replayed to avoid duplicate charges.
 - Approved recipe JSON is synchronized to an owner-scoped collection by an invoker database trigger in the approval transaction; this prevents partial saves and duplicate entries on repeated approval.
 - Root owns the auth subscription and shares identity with import and collection views; collection query keys include the owner and are cleared on sign-out to prevent stale private results.
@@ -21,7 +10,7 @@
 - Account settings live in owner-scoped profiles with an auth signup trigger; browser queries use RLS and profile settings sync to the existing store so all meal views share the account targets.
 - DailyJournalSync saves owner-scoped daily logs with per-day target snapshots; local account storage is separate from guest storage, and remote days take precedence on initial load to prevent importing guest data.
 - Root remains the only auth subscriber and records recovery events for the public password-reset screen; every sign-out cancels and clears private queries before navigating to account sign-in.
-- Google uses the managed Lovable OAuth helper with a public same-origin account callback; keep email login available and never manually copy or merge account data between identities.
+- Google sign-in uses Supabase's Google provider (signInWithOAuth) and returns to /profil; keep email login available and never manually copy or merge account data between identities.
 - Presentation uses semantic feedback tokens and the shared FodmapPortion for portion thresholds; this keeps risk styling consistent without changing classification logic.
 - AppShell owns the primary landmark and optional wide planning layout; shared buttons provide accessible focus and touch sizing across screens.
 - LanguageProvider owns device-local interface language and an explicit translation dictionary; preserve original recipe/PDF content and never translate stored user data.

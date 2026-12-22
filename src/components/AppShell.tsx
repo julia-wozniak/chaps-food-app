@@ -1,7 +1,7 @@
 import { useLanguage } from "@/lib/language";
 import type { ReactNode } from "react";
 import { BottomNav } from "./BottomNav";
-import logo from "@/assets/chaps-wordmark.png.asset.json";
+import logo from "@/assets/chaps-wordmark.png";
 
 export function AppShell({
   title,
@@ -27,7 +27,7 @@ export function AppShell({
         <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-5 sm:px-6">
             <div className="min-w-0">
-              <img src={logo.url} alt="CHAPS" className="mb-2 h-7 w-auto" />
+              <img src={logo} alt="CHAPS" className="mb-2 h-7 w-auto" />
               <h1 className="font-editorial text-3xl leading-tight text-foreground">{t(title)}</h1>
             </div>
             {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}

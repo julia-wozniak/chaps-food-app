@@ -43,6 +43,13 @@
       "when": 1794992130096,
       "tag": "0005_daily_account_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797951299239,
+      "tag": "0006_recipe_photo_bucket",
+      "breakpoints": true
     }
   ]
 }

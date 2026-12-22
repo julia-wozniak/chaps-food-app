@@ -208,7 +208,7 @@ export function RecipeImporter() {
                 onCheckedChange={(value) => setConsent(value === true)}
                 className="mt-1"
               />{" "}
-              {t("Zgadzam si\u0119 na przekazanie PDF do AI i koszt odczytu z salda Lovable.")}
+              {t("Zgadzam si\u0119 na przekazanie PDF do AI i koszt odczytu z mojego klucza API Anthropic.")}
             </label>
             <Button disabled={!file || !consent || busy} onClick={run} className="w-full">
               {busy ? (

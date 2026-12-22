@@ -31,15 +31,14 @@ Other features:
 
 ## Tech stack
 
-- [TanStack Start](https://tanstack.com/start) (React 19, file-based routing, server functions) on Vite
+- [TanStack Start](https://tanstack.com/start) (React 19, file-based routing, server functions) on Vite, built with Nitro
 - Tailwind CSS 4 and shadcn/ui (Radix UI)
-- Supabase via Lovable Cloud for auth, Postgres with row-level security and storage
+- [Supabase](https://supabase.com) for auth (email and Google), Postgres with row-level security and storage
 - Drizzle for schema and migrations (`drizzle/`)
-- Lovable AI Gateway for extracting recipes from PDFs
+- [Claude API](https://platform.claude.com) for extracting recipes from PDFs
 - Fal.ai for recipe photos
 - Vitest for unit tests
-
-Built with [Lovable](https://lovable.dev). This repository is connected to the Lovable project, so commits pushed to `main` sync back to the editor.
+- Hosted on [Vercel](https://vercel.com)
 
 ## Getting started
 
@@ -47,33 +46,38 @@ Requirements: [Bun](https://bun.sh) (the repo uses `bun.lock`) or Node.js 22+.
 
 ```bash
 bun install
-bun run dev
+cp .env.example .env   # then fill in the values
+bun run dev            # http://localhost:8080
 ```
 
 ### Environment variables
 
-Create a `.env` file in the project root. It is gitignored.
+All variables are listed in [.env.example](.env.example).
 
-```bash
-# Supabase (public, used in the browser)
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-VITE_SUPABASE_PROJECT_ID=
+| Variable | Needed for |
+| --- | --- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | The app in the browser |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Server functions |
+| `DATABASE_URL` | Running migrations only |
+| `ANTHROPIC_API_KEY` | PDF recipe import |
+| `FAL_KEY` | AI recipe photos |
 
-# Supabase (server)
-SUPABASE_URL=
-SUPABASE_PUBLISHABLE_KEY=
-SUPABASE_PROJECT_ID=
-SUPABASE_SERVICE_ROLE_KEY=      # server only, never expose
+### Setting up Supabase
 
-# Optional, only for the features below
-FAL_KEY=                        # AI recipe photos
-LOVABLE_CRON_SECRET=            # scheduled jobs
-LOVABLE_CRON_SECRET_PREVIOUS=
-LOVABLE_DB_MIGRATION_URL=       # drizzle-kit migrations
-```
+1. Create a project at [supabase.com](https://supabase.com). Copy the project URL and publishable key into `.env`, and the Postgres connection string into `DATABASE_URL`.
+2. Create the tables, security policies, triggers and the photo storage bucket:
+   ```bash
+   bun run db:migrate
+   ```
+3. In **Authentication > URL Configuration**, set the Site URL to your app's address, and add `http://localhost:8080/**` and your production URL followed by `/**` as redirect URLs.
+4. For Google sign-in, turn on the Google provider in **Authentication > Sign In / Providers**, and add your Google OAuth client ID and secret. In Google Cloud, the authorized redirect URI is `https://YOUR-PROJECT.supabase.co/auth/v1/callback`.
 
-PDF import uses the Lovable AI Gateway, which only works inside Lovable Cloud.
+### Deploying to Vercel
+
+1. Import the GitHub repository in Vercel. It detects the build (`vite build`) and the Nitro output for Vercel on its own.
+2. Add the variables from `.env.example` under **Project Settings > Environment Variables**. Leave `DATABASE_URL` out; it is only needed for migrations.
+3. Deploy. Every push to `main` deploys again.
+4. Add the production URL to the Supabase redirect URLs (step 3 above).
 
 ## Scripts
 
@@ -82,9 +86,10 @@ PDF import uses the Lovable AI Gateway, which only works inside Lovable Cloud.
 | `bun run dev` | Start the dev server |
 | `bun run build` | Production build |
 | `bun run preview` | Preview the production build |
+| `bun run test` | Unit tests (`src/**/*.test.ts`) |
+| `bun run db:migrate` | Apply database migrations |
 | `bun run lint` | ESLint |
 | `bun run format` | Prettier |
-| `bunx vitest run` | Unit tests (`src/**/*.test.ts`) |
 
 ## Project structure
 
@@ -102,8 +107,8 @@ roadmap.md         # current scope and progress
 ## Privacy and costs
 
 - Each user can read and write only their own data. Supabase row-level security enforces this.
-- Uploaded PDFs stay in the browser and are not stored after extraction.
-- Paid AI calls (PDF extraction and photos) are deduplicated by file or recipe hash. Calls with an uncertain result are never retried automatically, so you are not charged twice.
+- Uploaded PDFs are sent to the Claude API for extraction and are not stored by the app.
+- Paid AI calls (PDF extraction and photos) are deduplicated by file or recipe hash. Calls are never retried automatically, even when the result is uncertain, so you are not charged twice.
 
 ## Roadmap
 
