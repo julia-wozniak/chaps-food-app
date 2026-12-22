@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794566817237,
+      "tag": "0000_recipe_pdf_imports",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794829562989,
+      "tag": "0001_approved_recipe_collection",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794829689687,
+      "tag": "0002_restrict_recipe_collection_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794932522786,
+      "tag": "0003_private_recipe_photo_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794933407553,
+      "tag": "0004_user_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794992130096,
+      "tag": "0005_daily_account_journal",
+      "breakpoints": true
+    }
+  ]
+}

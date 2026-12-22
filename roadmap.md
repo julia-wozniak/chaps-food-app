@@ -1,0 +1,28 @@
+# Current scope
+- [x] Switch on-demand recipe photos to Fal.ai FLUX Schnell using the saved server-only FAL_KEY; preserve owner checks, consent, deduplication and private storage. 21 targeted tests passed.
+- [x] Verify Fal.ai with exactly one approved paid generation: photo of an existing oatmeal recipe saved, approved and rendered in Meals after reload on desktop and 394px mobile; no runtime errors or horizontal overflow.
+- [x] Save owner-only daily notes, eaten meals and drink entries to accounts; daily history uses target snapshots and pending owner-only writes survive reload; authenticated save/read verified.
+- [x] Add drink-type selection and opt-in meal/water reminders while the app is open; 25 tests passed and signed-in note/tea/meal history verified at desktop and 502px.
+- [x] Remove the logo background, retaining the CHAPS wordmark; RGBA transparency and mobile appearance verified.
+- [x] Add device-local Polish/English interface selection in Profile; switch/reload, seven screens and recipe dialog verified at 502px with no runtime errors; 19 tests passed. Original recipe and PDF contents remain unchanged.
+- [x] Refine palette contrast, typography, shared controls, page spacing and wide weekly planning; verified 10 pages with no automated WCAG A/AA findings, signed-in meal/water/recipe flows and 375/758/1280px layouts; 16 regression tests passed.
+- [x] Add Google beside email accounts; provider enabled and desktop/mobile entry verified without runtime errors.
+- [ ] Complete Google sign-in and confirm existing account identity — requires the user's Google account selection and consent.
+- [x] Add email registration, login, password recovery and account controls without Google.
+- [x] Add private profiles and cross-device synchronization of profile settings; owner-only policies configured.
+- [x] Verify account screens, authenticated settings persistence after reload, daily meal count and sign-out on desktop/mobile; 4 tests passed.
+- [ ] Verify delivery and completion of signup confirmation and password-recovery emails — requires access to a test mailbox.
+- [x] Add PDF upload, direct AI Gateway extraction and private review/save view.
+- [x] Verify schema validation, owner policies, public entry, and mobile layout.
+- [ ] Verify signed-in upload/review/save with new real AI output — existing signed-in review verified; new paid extraction awaits spending approval.
+- [x] Inspect the existing app, persistence, AI availability, and connected services.
+- [x] Prepare the importer architecture, cost assumptions, and configuration instructions.
+- [x] Connect Lovable Cloud and managed LlamaParse (EU).
+- [x] Approved stage A: persist approved recipes in the private collection and display them in Meals; verify tests and signed-out desktop/mobile entry.
+- [ ] Stage A authenticated end-to-end verification — signed-in existing review and collection entry checked; full new extraction/save awaits spending approval.
+- [x] Stage B: implement approved on-demand private recipe photographs; no paid calls during implementation. Verified signed-in controls and owner policies; 14 tests passed.
+- [x] Verify photo generation with one real recipe — one user-approved Fal.ai generation, private save, approval and Meals reload verified.
+- [ ] Stage C: calculate missing nutrition — waiting for the USDA key and stage approval.
+- [ ] Stage D: extend recipe fields and processing statuses — waiting for stage approval.
+- [ ] Run new real PDF/OCR and image tests — waiting for agreement on the test budget; authenticated access is available.
+- [x] Remove the breathing-exercise option from Today.- [x] Add swap and mark-eaten controls for recipes imported from PDF: dishes land in the meal the PDF named, count toward calories and macros, appear in the week grid, shopping list and day history; 42 tests passed and the signed-in flow was verified on the account.
