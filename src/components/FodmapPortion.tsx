@@ -1,29 +1,19 @@
+import { FodmapShape } from "@/components/FodmapBadge";
 import type { FodmapProduct } from "@/lib/fodmap-data";
+import { RISK_META, type RiskLevel } from "@/lib/fodmap-risk";
 import { useLanguage } from "@/lib/language";
-type PortionColor = "emerald" | "amber" | "rose";
 
-const portionStyles: Record<PortionColor, string> = {
-  emerald: "bg-success-soft text-success-foreground",
-  amber: "bg-warning-soft text-warning-foreground",
-  rose: "bg-danger-soft text-danger-foreground",
-};
-
-function FodmapPortion({
-  color,
-  label,
-  value,
-}: {
-  color: PortionColor;
-  label: string;
-  value?: string;
-}) {
+function Portion({ level, label, value }: { level: RiskLevel; label: string; value?: string }) {
   const { t } = useLanguage();
   return (
     <div
-      className={`min-w-0 rounded-md p-2 text-center ${portionStyles[color]} ${value ? "" : "opacity-60"}`}
+      className={`min-w-0 rounded-md p-2 text-center ${RISK_META[level].badge} ${value ? "" : "opacity-60"}`}
     >
-      <div className="text-xs font-medium">{t(label)}</div>
-      <div className="mt-1 break-words text-xs font-semibold leading-snug">{value ?? "—"}</div>
+      <div className="flex items-center justify-center gap-1 text-xs font-medium">
+        <FodmapShape level={level} className="size-3" />
+        {t(label)}
+      </div>
+      <div className="mt-0.5 break-words text-xs font-semibold tabular-nums">{value ?? "–"}</div>
     </div>
   );
 }
@@ -34,17 +24,13 @@ export function FodmapLimits({ product }: { product: FodmapProduct }) {
   const { lowUpTo, moderateUpTo = lowUpTo } = product.limits;
   return (
     <>
-      <FodmapPortion
-        color="emerald"
-        label="🟢 Niskie"
-        value={lowUpTo > 0 ? `≤ ${lowUpTo} g` : undefined}
-      />
-      <FodmapPortion
-        color="amber"
-        label="🟡 Umiarkowane"
+      <Portion level="green" label="Niskie" value={lowUpTo > 0 ? `≤ ${lowUpTo} g` : undefined} />
+      <Portion
+        level="orange"
+        label="Umiarkowane"
         value={moderateUpTo > lowUpTo ? `≤ ${moderateUpTo} g` : undefined}
       />
-      <FodmapPortion color="rose" label="🔴 Wysokie" value={`> ${moderateUpTo} g`} />
+      <Portion level="red" label="Wysokie" value={`> ${moderateUpTo} g`} />
     </>
   );
 }

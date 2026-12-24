@@ -15,6 +15,7 @@ import { importedRowToRecipe, type ImportedRow } from "@/lib/meal-entry";
 import { actions, useStore } from "@/lib/app-store";
 import { recipeImage, INGREDIENT_SWAPS } from "@/lib/meal-media";
 import { ingredientRisk, recipeRisk, RISK_META } from "@/lib/fodmap-risk";
+import { FodmapBadge, FodmapShape } from "@/components/FodmapBadge";
 import { FodmapLimits } from "@/components/FodmapPortion";
 
 export function RecipeCard({
@@ -42,13 +43,12 @@ export function RecipeCard({
   const isFav = favorites.includes(recipe.id);
   const image = photo ? "" : recipeImage(recipe.id, category);
   const risk = recipeRisk(recipe);
-  const riskMeta = RISK_META[risk];
   const hasMacros =
     recipe.macros.protein > 0 || recipe.macros.fat > 0 || recipe.macros.carbs > 0;
 
   return (
     <div
-      className={`overflow-hidden rounded-lg border bg-card shadow-sm transition-all ${eaten ? "border-primary" : "border-border"}`}
+      className={`overflow-hidden rounded-lg border bg-card transition-colors ${eaten ? "border-primary" : "border-border"}`}
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
         {photo ?? (
@@ -66,21 +66,17 @@ export function RecipeCard({
           variant="ghost"
           size="icon"
           onClick={() => actions.toggleFavorite(recipe.id)}
-          className="absolute right-2 top-2 rounded-full bg-background/95 text-muted-foreground backdrop-blur hover:text-primary"
+          className="absolute right-2 top-2 rounded-full bg-card text-foreground hover:bg-card hover:text-primary"
           aria-label={isFav ? t("Usuń z ulubionych") : t("Dodaj do ulubionych")}
           title={isFav ? t("Usuń z ulubionych") : t("Dodaj do ulubionych")}
           aria-pressed={isFav}
         >
           <Star className={`h-4 w-4 ${isFav ? "fill-primary text-primary" : ""}`} />
         </Button>
-        <div className="absolute left-2 top-2 rounded-full bg-background/85 px-2 py-0.5 text-xs font-semibold uppercase tracking-normal text-primary backdrop-blur">
+        <div className="absolute left-2 top-2 rounded-full bg-card px-2.5 py-1 text-xs font-semibold text-foreground">
           {t(MEAL_LABELS[category])}
         </div>
-        <div
-          className={`absolute bottom-2 left-2 rounded-full border px-2 py-0.5 text-xs font-semibold backdrop-blur ${riskMeta.badge}`}
-        >
-          {riskMeta.emoji} {t(riskMeta.recipeLabel ?? riskMeta.label)}
-        </div>
+        <FodmapBadge level={risk} className="absolute bottom-2 left-2" />
       </div>
 
       <div className="p-4">
@@ -123,7 +119,7 @@ export function RecipeCard({
                 <ChevronDown className="h-4 w-4" /> {t("Przepis")}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[85vh] overflow-y-auto">
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>{recipe.name}</DialogTitle>
               </DialogHeader>
@@ -148,15 +144,11 @@ export function RecipeCard({
                       <MacroPill label="W" value={recipe.macros.carbs} />
                     </>
                   )}
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${riskMeta.badge}`}
-                  >
-                    {riskMeta.emoji} {t(riskMeta.recipeLabel ?? riskMeta.label)}
-                  </span>
+                  <FodmapBadge level={risk} />
                 </div>
                 <div>
                   <div className="mb-2 flex items-center justify-between">
-                    <h4 className="text-sm font-semibold">{t("Sk\u0142adniki")}</h4>
+                    <h4 className="text-base">{t("Sk\u0142adniki")}</h4>
                   </div>
                   <ul className="space-y-1 text-sm">
                     {recipe.ingredients.map((i, idx) => (
@@ -166,7 +158,7 @@ export function RecipeCard({
                 </div>
 
                 <div>
-                  <h4 className="mb-2 text-sm font-semibold">{t("Przygotowanie")}</h4>
+                  <h4 className="mb-2 text-base">{t("Przygotowanie")}</h4>
                   <ol className="space-y-2 text-sm">
                     {recipe.steps.map((s, idx) => (
                       <li key={idx} className="flex gap-2">
@@ -214,10 +206,10 @@ function IngredientRow({ name, amount }: { name: string; amount: string }) {
         className={`grid h-auto w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 whitespace-normal px-0 py-3 text-left disabled:opacity-100 ${canOpen ? "hover:bg-accent/40 cursor-pointer" : "cursor-default"}`}
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            className={`h-2 w-2 flex-shrink-0 rounded-full ${meta.dot}`}
-            title={t(meta.label)}
-          />
+          <span title={t(meta.label)}>
+            <FodmapShape level={level} />
+            <span className="sr-only">{t(meta.label)}: </span>
+          </span>
           {hasSwaps && <ArrowLeftRight className="h-3 w-3 flex-shrink-0 text-primary" />}
           <span>{name}</span>
         </span>
@@ -333,7 +325,7 @@ function SwapButton({
           <Repeat className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("Wymie\u0144 na inn\u0105 propozycj\u0119")}</DialogTitle>
         </DialogHeader>
@@ -344,7 +336,7 @@ function SwapButton({
           )}
         </div>
         <div className="mt-3">
-          <div className="mb-1.5 text-xs font-semibold uppercase tracking-normal text-muted-foreground">
+          <div className="mb-1.5 text-xs font-semibold text-muted-foreground">
             {" "}
             {t("Wybierz z pory dnia")}
           </div>
@@ -364,6 +356,7 @@ function SwapButton({
                 <Button
                   variant="ghost"
                   key={c}
+                  aria-pressed={active}
                   onClick={() => setSourceCat(c)}
                   className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
                     active
@@ -379,7 +372,6 @@ function SwapButton({
         </div>
         <div className="mt-3 space-y-2">
           {options.map(({ r, from }) => {
-            const rMeta = RISK_META[recipeRisk(r)];
             return (
               <Button
                 variant="ghost"
@@ -397,11 +389,7 @@ function SwapButton({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-sm font-medium">{r.name}</div>
-                  <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${rMeta.badge}`}
-                  >
-                    {rMeta.emoji} {t(rMeta.recipeLabel ?? rMeta.label)}
-                  </span>
+                  <FodmapBadge level={recipeRisk(r)} className="shrink-0" />
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {r.macros.kcal > 0 && (
@@ -412,7 +400,7 @@ function SwapButton({
                   )}
                 </div>
                 {from && from !== category && (
-                  <div className="mt-1 inline-block rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium uppercase tracking-normal text-muted-foreground">
+                  <div className="mt-1 inline-block rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                     {" "}
                     {t("z:")}
                     {t(MEAL_LABELS[from])}

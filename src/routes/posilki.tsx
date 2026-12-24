@@ -1,6 +1,7 @@
 import { useLanguage } from "@/lib/language";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { RecipeSections } from "@/components/RecipeSections";
 import { AppShell } from "@/components/AppShell";
 import { RecipeCard } from "@/components/RecipeCard";
 import { ImportedRecipeCollection } from "@/components/ImportedRecipeCollection";
@@ -22,12 +23,12 @@ import { Search, X, Filter, FileUp } from "lucide-react";
 export const Route = createFileRoute("/posilki")({
   head: () => ({
     meta: [
-      { title: "CHAPS — Posiłki — plan dnia" },
+      { title: "CHAPS – Przepisy" },
       {
         name: "description",
         content: "Posiłki dnia z rozbiciem makroskładników i możliwością zamiany.",
       },
-      { property: "og:title", content: "CHAPS — Posiłki — plan dnia" },
+      { property: "og:title", content: "CHAPS – Przepisy" },
       {
         property: "og:description",
         content: "Posiłki dnia z rozbiciem makroskładników i możliwością zamiany.",
@@ -56,7 +57,7 @@ function MealsPage() {
 
   return (
     <AppShell
-      title={t("Posiłki")}
+      title={t("Przepisy")}
       right={
         <Button asChild size="sm" variant="outline">
           <Link to="/import">
@@ -65,6 +66,7 @@ function MealsPage() {
         </Button>
       }
     >
+      <RecipeSections />
       <div className="mb-4 space-y-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -95,7 +97,7 @@ function MealsPage() {
         )}
         {selected.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="flex items-center gap-1 text-xs uppercase tracking-normal text-muted-foreground">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Filter className="h-3 w-3" /> {t("Filtry:")}
             </span>
             {selected.map((s) => (
@@ -149,17 +151,11 @@ function Content({ date, filters }: { date: string; filters: string[] }) {
     return { kcal, protein, fat, carbs };
   }, [day, slots, rows]);
 
-  const matches = (recipeIngs: { name: string }[]) => {
-    if (filters.length === 0) return true;
-    const names = new Set(recipeIngs.map((i) => i.name.toLowerCase()));
-    return filters.every((f) => Array.from(names).some((n) => n.includes(f.toLowerCase())));
-  };
-
   return (
     <div className="space-y-5">
       <div className="border-b border-border py-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-normal text-muted-foreground">
+          <h2 className="text-lg">
             {t("Zaplanowane na dzi\u015B")}
           </h2>
           <span className="text-xs text-muted-foreground">
@@ -184,10 +180,9 @@ function Content({ date, filters }: { date: string; filters: string[] }) {
         slots.map((cat) => {
           const selectedId = day.selection[cat] ?? DEFAULT_SELECTION[cat];
           const selected = resolveMealEntry(selectedId, rows);
-          void matches;
           return (
             <section key={cat} className="space-y-2">
-              <h3 className="px-1 text-sm font-semibold uppercase tracking-normal text-primary">
+              <h3 className="text-lg">
                 {t(MEAL_LABELS[cat])}
               </h3>
               {selected && (
@@ -224,7 +219,7 @@ function FilteredResults({ date, filters }: { date: string; filters: string[] })
   }
   return (
     <section className="space-y-3">
-      <h3 className="px-1 text-sm font-semibold uppercase tracking-normal text-primary">
+      <h3 className="text-lg">
         {" "}
         {t("Wyniki (")}
         {results.length})

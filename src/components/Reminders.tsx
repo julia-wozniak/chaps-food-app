@@ -115,7 +115,7 @@ export function ReminderSettingsPanel() {
   const { settings, update, permission, enable, message } = useContext(ReminderContext);
   return (
     <section className="space-y-4 border-b border-border py-5">
-      <h2 className="text-sm font-semibold">{t("Przypomnienia")}</h2>
+      <h2 className="text-lg">{t("Przypomnienia")}</h2>
       <p className="text-xs text-muted-foreground">
         {t(
           "Na tym urządzeniu, gdy aplikacja jest otwarta. Zamknięta aplikacja nie wysyła przypomnień.",

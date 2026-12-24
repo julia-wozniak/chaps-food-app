@@ -15,12 +15,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 export const Route = createFileRoute("/historia")({
   head: () => ({
     meta: [
-      { title: "CHAPS — Historia dni" },
+      { title: "CHAPS – Historia dni" },
       {
         name: "description",
         content: "Twoje zjedzone posiłki, napoje, dzienne cele i notatki dzień po dniu.",
       },
-      { property: "og:title", content: "CHAPS — Historia dni" },
+      { property: "og:title", content: "CHAPS – Historia dni" },
       {
         property: "og:description",
         content: "Prywatny dziennik posiłków, nawodnienia i samopoczucia.",
@@ -108,7 +108,7 @@ function History({ userId }: { userId: string }) {
             : null;
           return (
             <section key={date} className="space-y-3 border-b border-border py-4">
-              <h2 className="font-editorial text-2xl">
+              <h2 className="text-xl">
                 {new Intl.DateTimeFormat(locale, {
                   weekday: "long",
                   day: "numeric",
@@ -149,7 +149,7 @@ function History({ userId }: { userId: string }) {
                     </span>
                   ))}
                   <p className="text-xs text-muted-foreground">
-                    {t("Poziom stresu")}: {journal.state.stress || "—"}/5
+                    {t("Poziom stresu")}: {journal.state.stress || "–"}/5
                   </p>
                   {journal.state.notes && (
                     <p className="whitespace-pre-wrap break-words text-sm">{journal.state.notes}</p>

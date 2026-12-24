@@ -147,7 +147,7 @@ export function RecipePhoto({
           {unresolved ? (
             <p role="status" className="text-sm text-muted-foreground">
               {t(
-                "Wynik poprzedniej generacji jest niepotwierdzony. Operacja mog\u0142a by\u0107 p\u0142atna \u2014 sprawd\u017A rozliczenie przed ponowieniem.",
+                "Wynik poprzedniej generacji jest niepotwierdzony. Operacja mog\u0142a by\u0107 p\u0142atna \u2013 sprawd\u017A rozliczenie przed ponowieniem.",
               )}
             </p>
           ) : (

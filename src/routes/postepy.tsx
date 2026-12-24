@@ -10,12 +10,12 @@ import { actions, useHydrated, useStore } from "@/lib/app-store";
 export const Route = createFileRoute("/postepy")({
   head: () => ({
     meta: [
-      { title: "CHAPS — Postępy — waga i aktywność" },
+      { title: "CHAPS – Postępy – waga i aktywność" },
       {
         name: "description",
         content: "Zapisuj pomiary wagi i śledź postępy względem swojego celu.",
       },
-      { property: "og:title", content: "CHAPS — Postępy — waga i aktywność" },
+      { property: "og:title", content: "CHAPS – Postępy – waga i aktywność" },
       {
         property: "og:description",
         content: "Zapisuj pomiary wagi i śledź postępy względem swojego celu.",
@@ -54,12 +54,12 @@ function Content() {
   return (
     <div className="space-y-5">
       <div className="border-b border-border py-5">
-        <h2 className="text-sm font-semibold uppercase tracking-normal text-muted-foreground">
+        <h2 className="text-lg">
           {t("Cel wagowy")}
         </h2>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="text-3xl font-semibold">
-            {current ?? "—"} <span className="text-sm text-muted-foreground">kg</span>
+            {current ?? "–"} <span className="text-sm text-muted-foreground">kg</span>
           </span>
           <span className="text-xs text-muted-foreground">
             {t("\u2192 cel")} {target} kg
@@ -77,7 +77,7 @@ function Content() {
       </div>
 
       <div className="border-b border-border py-5">
-        <h2 className="mb-3 text-sm font-semibold">{t("Dodaj pomiar wagi")}</h2>
+        <h2 className="mb-3 text-lg">{t("Dodaj pomiar wagi")}</h2>
         <div className="flex gap-2">
           <Input
             aria-label={t("Nowy pomiar wagi (kg)")}
@@ -101,7 +101,7 @@ function Content() {
       </div>
 
       <div className="border-b border-border py-5">
-        <h2 className="mb-3 text-sm font-semibold">{t("Historia wagi")}</h2>
+        <h2 className="mb-3 text-lg">{t("Historia wagi")}</h2>
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {t("Brak pomiar\xF3w. Dodaj pierwszy pomiar powy\u017Cej.")}
@@ -125,7 +125,7 @@ function Content() {
       </div>
 
       <div className="border-b border-border py-5">
-        <h2 className="mb-2 text-sm font-semibold">{t("Cel wagowy (kg)")}</h2>
+        <h2 className="mb-2 text-lg">{t("Cel wagowy (kg)")}</h2>
         <div className="flex gap-2">
           <Input
             aria-label={t("Cel wagowy (kg)")}

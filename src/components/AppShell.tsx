@@ -1,7 +1,9 @@
-import { useLanguage } from "@/lib/language";
 import type { ReactNode } from "react";
-import { BottomNav } from "./BottomNav";
-import logo from "@/assets/chaps-wordmark.png";
+import { Link } from "@tanstack/react-router";
+import { UserRound } from "lucide-react";
+import { Logo } from "@/components/Brand";
+import { MainNav } from "@/components/MainNav";
+import { useLanguage } from "@/lib/language";
 
 export function AppShell({
   title,
@@ -15,29 +17,40 @@ export function AppShell({
   wide?: boolean;
 }) {
   const { t } = useLanguage();
+  const width = wide ? "mx-auto max-w-6xl" : "mx-auto max-w-xl";
   return (
-    <div className="min-h-screen bg-transparent pb-28">
+    <div className="min-h-screen pb-28 lg:pb-12 lg:pl-56">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
       >
-        {t("Przejd\u017A do tre\u015Bci")}
+        {t("Przejdź do treści")}
       </a>
-      <div className={wide ? "mx-auto max-w-6xl" : "mx-auto max-w-xl"}>
-        <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-5 sm:px-6">
-            <div className="min-w-0">
-              <img src={logo} alt="CHAPS" className="mb-2 h-7 w-auto" />
-              <h1 className="font-editorial text-3xl leading-tight text-foreground">{t(title)}</h1>
-            </div>
-            {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
-          </div>
-        </header>
-        <main id="main-content" tabIndex={-1} className="px-5 py-6 sm:px-6">
-          {children}
-        </main>
-      </div>
-      <BottomNav />
+      <header className="sticky top-0 z-40 bg-background">
+        <div className={`${width} flex items-center justify-between px-5 py-2.5 sm:px-6`}>
+          <Link to="/" aria-label={t("CHAPS, przejdź do Dziś")} className="flex min-h-11 items-center lg:invisible">
+            <Logo className="h-6 w-auto text-brand" />
+          </Link>
+          <Link
+            to="/profil"
+            aria-label={t("Profil")}
+            title={t("Profil")}
+            className="grid size-11 place-items-center"
+          >
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground">
+              <UserRound className="size-5" aria-hidden />
+            </span>
+          </Link>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className={`${width} px-5 pb-6 pt-1 outline-none sm:px-6`}>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[1.75rem] leading-tight">{t(title)}</h1>
+          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+        </div>
+        {children}
+      </main>
+      <MainNav />
     </div>
   );
 }

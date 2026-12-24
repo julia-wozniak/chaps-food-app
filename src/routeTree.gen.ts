@@ -20,6 +20,7 @@ import { Route as PostepyRouteImport } from './routes/postepy'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TydzienRouteImport } from './routes/tydzien'
+import { Route as ZakupyRouteImport } from './routes/zakupy'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const TydzienRoute = TydzienRouteImport.update({
   path: '/tydzien',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZakupyRoute = ZakupyRouteImport.update({
+  id: '/zakupy',
+  path: '/zakupy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
+  '/zakupy': typeof ZakupyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
+  '/zakupy': typeof ZakupyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
+  '/zakupy': typeof ZakupyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/reset-password'
     | '/tydzien'
+    | '/zakupy'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/reset-password'
     | '/tydzien'
+    | '/zakupy'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/profil'
     | '/reset-password'
     | '/tydzien'
+    | '/zakupy'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   ProfilRoute: typeof ProfilRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TydzienRoute: typeof TydzienRoute
+  ZakupyRoute: typeof ZakupyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TydzienRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zakupy': {
+      id: '/zakupy'
+      path: '/zakupy'
+      fullPath: '/zakupy'
+      preLoaderRoute: typeof ZakupyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfilRoute: ProfilRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TydzienRoute: TydzienRoute,
+  ZakupyRoute: ZakupyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

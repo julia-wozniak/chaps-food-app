@@ -12,13 +12,13 @@ import { SLOTS_BY_COUNT, actions, useHydrated, useStore } from "@/lib/app-store"
 export const Route = createFileRoute("/profil")({
   head: () => ({
     meta: [
-      { title: "CHAPS — Profil i ustawienia" },
+      { title: "CHAPS – Profil i ustawienia" },
       {
         name: "description",
         content:
           "Ustawienia konta, dzienny cel kalorii, liczba posiłków, nawodnienie i cel wagowy.",
       },
-      { property: "og:title", content: "CHAPS — Profil i ustawienia" },
+      { property: "og:title", content: "CHAPS – Profil i ustawienia" },
       {
         property: "og:description",
         content:
@@ -62,9 +62,12 @@ function Content() {
       <Button asChild variant="outline" className="w-full">
         <Link to="/historia">{t("Historia dni")}</Link>
       </Button>
+      <Button asChild variant="outline" className="w-full">
+        <Link to="/postepy">{t("Postępy")}</Link>
+      </Button>
       <ReminderSettingsPanel />
       <section className="border-b border-border py-5" aria-labelledby="language-heading">
-        <h2 id="language-heading" className="mb-3 text-sm font-semibold">
+        <h2 id="language-heading" className="mb-3 text-lg">
           {language === "en" ? "Language" : "Język aplikacji"}
         </h2>
         <div className="grid grid-cols-2 gap-2">
@@ -85,7 +88,7 @@ function Content() {
         </div>
       </section>
       <div className="border-b border-border py-5">
-        <h2 className="mb-2 text-sm font-semibold">{t("Dzienny cel kalorii (kcal)")}</h2>
+        <h2 className="mb-2 text-lg">{t("Dzienny cel kalorii (kcal)")}</h2>
         <div className="flex gap-2">
           <Input
             aria-label={t("Dzienny cel kalorii (kcal)")}
@@ -114,7 +117,7 @@ function Content() {
       </div>
 
       <div className="border-b border-border py-5">
-        <h2 className="text-sm font-semibold">{t("Liczba posi\u0142k\xF3w w ci\u0105gu dnia")}</h2>
+        <h2 className="text-lg">{t("Liczba posi\u0142k\xF3w w ci\u0105gu dnia")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{t("Dzienny plan")}</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[3, 4, 5].map((n) => (
@@ -137,7 +140,7 @@ function Content() {
       </div>
 
       <div className="border-b border-border py-5">
-        <h2 className="mb-2 text-sm font-semibold">{t("Cel nawodnienia (ml)")}</h2>
+        <h2 className="mb-2 text-lg">{t("Cel nawodnienia (ml)")}</h2>
         <div className="flex gap-2">
           <Input
             aria-label={t("Cel nawodnienia (ml)")}
@@ -158,7 +161,7 @@ function Content() {
       </div>
 
       <div className="border-b border-border py-5">
-        <h2 className="mb-2 text-sm font-semibold">{t("Cel wagowy (kg)")}</h2>
+        <h2 className="mb-2 text-lg">{t("Cel wagowy (kg)")}</h2>
         <div className="flex gap-2">
           <Input
             aria-label={t("Cel wagowy (kg)")}

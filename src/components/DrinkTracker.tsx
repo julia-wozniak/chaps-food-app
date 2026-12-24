@@ -22,7 +22,7 @@ export function DrinkTracker({ date }: { date: string }) {
     valid = Number.isFinite(ml) && ml > 0 && ml <= 2000;
   return (
     <section className="space-y-3 border-b border-border py-4">
-      <h2 className="text-sm font-semibold">{t("Napoje")}</h2>
+      <h2 className="text-lg">{t("Napoje")}</h2>
       <div className="grid grid-cols-[minmax(0,1fr)_100px] items-end gap-2">
         <Select value={type} onValueChange={(v) => setType(v as DrinkType)}>
           <SelectTrigger aria-label={t("Rodzaj napoju")}>

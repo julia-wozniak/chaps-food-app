@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      # Formatting is not checked yet: the older files have never been formatted.
+      - run: bun run lint --rule "prettier/prettier:off"
+      # The build also regenerates src/routeTree.gen.ts, which the type check needs.
+      - run: bun run build
+      - run: bun run typecheck
+      - run: bun run test

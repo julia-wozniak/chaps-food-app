@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "CHAPS — Ustaw nowe hasło" },
+      { title: "CHAPS – Ustaw nowe hasło" },
       { name: "description", content: "Bezpieczna zmiana hasła do konta CHAPS." },
-      { property: "og:title", content: "CHAPS — Ustaw nowe hasło" },
+      { property: "og:title", content: "CHAPS – Ustaw nowe hasło" },
       { property: "og:description", content: "Odzyskaj dostęp do swojego konta CHAPS." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

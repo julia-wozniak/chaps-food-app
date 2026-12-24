@@ -62,31 +62,30 @@ export function recipeRisk(recipe: Pick<Recipe, "ingredients">, products?: Fodma
   return levels.includes("orange") ? "orange" : "green";
 }
 
-export const RISK_META: Record<RiskLevel, { label: string; recipeLabel?: string; emoji: string; dot: string; badge: string }> = {
+export const RISK_META: Record<
+  RiskLevel,
+  { label: string; recipeLabel?: string; text: string; badge: string }
+> = {
   green: {
     label: "Niskie FODMAP",
-    emoji: "🟢",
-    dot: "bg-success",
-    badge: "bg-success-soft text-success-foreground border-success/30",
+    text: "text-success-foreground",
+    badge: "bg-success-soft text-success-foreground",
   },
   orange: {
     label: "Uważaj na porcję",
-    emoji: "🟡",
-    dot: "bg-warning",
-    badge: "bg-warning-soft text-warning-foreground border-warning/30",
+    text: "text-warning-foreground",
+    badge: "bg-warning-soft text-warning-foreground",
   },
   red: {
     label: "Wysoki FODMAP",
-    emoji: "🔴",
-    dot: "bg-danger",
-    badge: "bg-danger-soft text-danger-foreground border-danger/30",
+    text: "text-danger-foreground",
+    badge: "bg-danger-soft text-danger-foreground",
   },
   unknown: {
     label: "Nie mamy danych",
     recipeLabel: "Niepełne dane FODMAP",
-    emoji: "⚪",
-    dot: "bg-muted-foreground/40",
-    badge: "bg-muted text-muted-foreground border-border",
+    text: "text-nodata-foreground",
+    badge: "bg-nodata-soft text-nodata-foreground",
   },
 };
 

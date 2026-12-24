@@ -140,7 +140,7 @@ export function RecipeImporter() {
   return (
     <div className="space-y-7">
       <section className="space-y-4">
-        <h2 className="font-editorial text-2xl">{t("Tw\xF3j jad\u0142ospis z PDF")}</h2>
+        <h2 className="text-xl">{t("Tw\xF3j jad\u0142ospis z PDF")}</h2>
         {signedIn === null ? (
           <LoaderCircle
             aria-label={t("Sprawdzanie logowania")}
@@ -241,7 +241,7 @@ export function RecipeImporter() {
       {result && (
         <section className="space-y-4 border-t border-border pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-editorial text-2xl">
+            <h2 className="text-xl">
               {t("Przepisy (")}
               {result.recipes.length})
             </h2>
@@ -276,7 +276,7 @@ export function RecipeImporter() {
               <summary className="cursor-pointer break-words text-sm font-semibold">
                 {recipe.name}{" "}
                 <span className="font-normal text-muted-foreground">
-                  {t("\xB7 str.")} {recipe.pages.join(", ") || "—"}
+                  {t("\xB7 str.")} {recipe.pages.join(", ") || "–"}
                 </span>
               </summary>
               <div className="mt-4 space-y-4">
@@ -445,7 +445,7 @@ export function RecipeImporter() {
 
       {signedIn && history.length > 0 && (
         <section className="space-y-3 border-t border-border pt-6">
-          <h2 className="font-editorial text-2xl">{t("Twoje importy")}</h2>
+          <h2 className="text-xl">{t("Twoje importy")}</h2>
           {history.map((item) => (
             <div
               key={item.id}
@@ -460,7 +460,7 @@ export function RecipeImporter() {
                     : item.status === "review"
                       ? t("Do sprawdzenia")
                       : item.status === "processing"
-                        ? t("Rozpoczęty — wynik niepotwierdzony")
+                        ? t("Rozpoczęty – wynik niepotwierdzony")
                         : t("Odczyt zatrzymany")}
                 </p>
                 {item.error_message && (

@@ -17,7 +17,7 @@ export function AccountDetails() {
   if (!userId)
     return (
       <section className="space-y-3 border-b border-border pb-6">
-        <h2 className="font-editorial text-2xl">{t("Twoje konto")}</h2>
+        <h2 className="text-xl">{t("Twoje konto")}</h2>
         <Button asChild className="w-full">
           <Link to="/auth">{t("Zaloguj się")}</Link>
         </Button>
@@ -81,7 +81,7 @@ function Details({ userId }: { userId: string }) {
   return (
     <section className="space-y-4 border-b border-border pb-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-editorial text-2xl">{t("Moje konto")}</h2>
+        <h2 className="text-xl">{t("Moje konto")}</h2>
         <Button
           variant="ghost"
           size="sm"

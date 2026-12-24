@@ -12,15 +12,18 @@ The interface is in Polish by default. You can switch it to English in **Profile
 | Screen | Route | What it does |
 | --- | --- | --- |
 | Today | `/` | The day's meal plan, calories, macros from eaten meals, water and drink tracking, wellbeing and daily notes |
-| Week | `/tydzien` | Weekly meal grid and shopping list |
-| Meals | `/posilki` | Daily meal plan, your recipe collection and filtering by ingredient |
-| Discover | `/odkrywaj` | Browse low FODMAP recipes and save favourites |
-| FODMAP list | `/fodmap` | Search products by FODMAP level (low, moderate, high), with safe portion sizes |
+| Plan | `/tydzien` | Meal grid for 1–14 days |
+| Recipes | `/posilki` | Today's meals, your recipes imported from PDFs and filtering by ingredient |
+| Recipes: catalogue | `/odkrywaj` | Browse built-in recipes and save favourites |
+| Recipes: foods | `/fodmap` | FODMAP level by portion, only for foods with a recorded source (none yet) |
+| Shopping | `/zakupy` | Ingredients for a chosen day, with items to tick off |
 | PDF import | `/import` | Upload a meal-plan PDF; AI extracts the recipes for you to review and edit before saving |
 | Progress | `/postepy` | Weight goal and progress |
 | History | `/historia` | Day-by-day log of meals, drinks and notes |
 | Profile | `/profil` | Calorie, meal count, water and weight goals; language; reminders; account |
-| Account | `/auth`, `/reset-password` | Email or Google sign-in, sign-up and password recovery |
+| Account | `/auth`, `/reset-password` | Email or Google sign-in, by invitation during testing, and password recovery |
+
+Today, Plan, Recipes and Shopping are the four tabs. Profile opens from the icon at the top.
 
 Other features:
 
@@ -32,7 +35,7 @@ Other features:
 ## Tech stack
 
 - [TanStack Start](https://tanstack.com/start) (React 19, file-based routing, server functions) on Vite, built with Nitro
-- Tailwind CSS 4 and shadcn/ui (Radix UI)
+- Tailwind CSS 4 and shadcn/ui (Radix UI); design tokens in `src/styles.css`, self-hosted fonts
 - [Supabase](https://supabase.com) for auth (email and Google), Postgres with row-level security and storage
 - Drizzle for schema and migrations (`drizzle/`)
 - [Claude API](https://platform.claude.com) for extracting recipes from PDFs
@@ -86,6 +89,7 @@ All variables are listed in [.env.example](.env.example).
 | `bun run dev` | Start the dev server |
 | `bun run build` | Production build |
 | `bun run preview` | Preview the production build |
+| `bun run typecheck` | TypeScript check |
 | `bun run test` | Unit tests (`src/**/*.test.ts`) |
 | `bun run db:migrate` | Apply database migrations |
 | `bun run lint` | ESLint |

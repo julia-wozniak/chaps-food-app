@@ -2,6 +2,9 @@ import { useLanguage } from "@/lib/language";
 import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { RecipeSections } from "@/components/RecipeSections";
+import { FodmapShape } from "@/components/FodmapBadge";
+import type { RiskLevel } from "@/lib/fodmap-risk";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { FODMAP_CATEGORIES, RATED_PRODUCTS, type FodmapProduct } from "@/lib/fodmap-data";
@@ -12,7 +15,7 @@ export const Route = createFileRoute("/fodmap")({
   head: () => ({
     meta: [
       {
-        title: "CHAPS — Lista FODMAP — produkty wg poziomu",
+        title: "CHAPS – Lista FODMAP – produkty wg poziomu",
       },
       {
         name: "description",
@@ -20,7 +23,7 @@ export const Route = createFileRoute("/fodmap")({
       },
       {
         property: "og:title",
-        content: "CHAPS — Lista FODMAP — produkty wg poziomu",
+        content: "CHAPS – Lista FODMAP – produkty wg poziomu",
       },
       {
         property: "og:description",
@@ -64,7 +67,8 @@ function FodmapPage() {
   }, [filtered]);
   if (RATED_PRODUCTS.length === 0)
     return (
-      <AppShell title="FODMAP">
+      <AppShell title={t("Produkty i FODMAP")}>
+      <RecipeSections />
         <section className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm leading-relaxed">
           <h2 className="text-lg font-semibold">
             {t("Nie mamy jeszcze sprawdzonych danych o produktach")}
@@ -79,7 +83,7 @@ function FodmapPage() {
               "Do tego czasu kieruj się zaleceniami dietetyka i oficjalną aplikacją Monash University FODMAP Diet. CHAPS nie jest z nią powiązany.",
             )}
           </p>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="w-full whitespace-normal text-center">
             <a href="https://www.monashfodmap.com/" target="_blank" rel="noreferrer">
               {t("Otwórz stronę Monash FODMAP")}
             </a>
@@ -88,7 +92,8 @@ function FodmapPage() {
       </AppShell>
     );
   return (
-    <AppShell title="FODMAP">
+    <AppShell title={t("Produkty i FODMAP")}>
+      <RecipeSections />
       <div className="mb-4 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -110,17 +115,20 @@ function FodmapPage() {
           <FilterChip
             active={filter === "green"}
             onClick={() => setFilter("green")}
-            label={t("🟢 Niskie")}
+            level="green"
+            label={t("Niskie")}
           />
           <FilterChip
             active={filter === "orange"}
             onClick={() => setFilter("orange")}
-            label={t("🟡 Umiarkowane")}
+            level="orange"
+            label={t("Umiarkowane")}
           />
           <FilterChip
             active={filter === "red"}
             onClick={() => setFilter("red")}
-            label={t("🔴 Wysokie")}
+            level="red"
+            label={t("Wysokie")}
           />
         </div>
 
@@ -145,9 +153,7 @@ function FodmapPage() {
         )}
         {grouped.map(([category, items]) => (
           <section key={category}>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-normal text-muted-foreground">
-              {t(category)}
-            </h2>
+            <h2 className="mb-2 text-lg">{t(category)}</h2>
             <div className="space-y-2">
               {items.map((p) => (
                 <ProductRow key={p.name + p.category} p={p} />
@@ -163,10 +169,12 @@ function FilterChip({
   active,
   onClick,
   label,
+  level,
 }: {
   active: boolean;
   onClick: () => void;
   label: string;
+  level?: RiskLevel;
 }) {
   const { t } = useLanguage();
   return (
@@ -176,6 +184,7 @@ function FilterChip({
       aria-pressed={active}
       className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}
     >
+      {level && <FodmapShape level={level} className={active ? "text-current" : ""} />}
       {t(label)}
     </Button>
   );

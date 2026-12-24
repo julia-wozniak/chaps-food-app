@@ -28,7 +28,7 @@ export function AccountForm() {
   if (userId)
     return (
       <div className="space-y-4">
-        <h2 className="font-editorial text-2xl">{t("Jeste\u015B zalogowana")}</h2>
+        <h2 className="text-xl">{t("Jeste\u015B zalogowana")}</h2>
         <Button asChild className="w-full">
           <Link to="/profil">{t("Przejd\u017A do profilu")}</Link>
         </Button>
@@ -82,7 +82,7 @@ export function AccountForm() {
           </Button>
         </div>
       )}
-      <h2 className="font-editorial text-3xl">
+      <h2 className="text-2xl">
         {mode === "signup"
           ? t("Miło Cię poznać")
           : mode === "forgot"

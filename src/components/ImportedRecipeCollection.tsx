@@ -21,7 +21,7 @@ export function ImportedRecipeCollection({ filters }: { filters: string[] }) {
   const { userId, ready } = useAuthState();
   return (
     <section className="mt-7 space-y-4 border-t border-border pt-6">
-      <h2 className="font-editorial text-2xl">{t("Twoje przepisy z PDF")}</h2>
+      <h2 className="text-xl">{t("Twoje przepisy z PDF")}</h2>
       {!ready ? (
         <Loading />
       ) : !userId ? (

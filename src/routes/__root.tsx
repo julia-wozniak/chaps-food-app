@@ -19,7 +19,6 @@ import { ProfileSync } from "@/components/ProfileSync";
 import { setStoreOwner } from "@/lib/app-store";
 
 import appCss from "../styles.css?url";
-import { applyTheme } from "../lib/theme";
 
 function NotFoundComponent() {
   const { t } = useLanguage();
@@ -81,20 +80,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "CHAPS — Twój jadłospis Low FODMAP" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#fbf6ec" },
+      { title: "CHAPS – Twój jadłospis Low FODMAP" },
       {
         name: "description",
         content: "Twój plan posiłków, osobiste cele kalorii, nawodnienie i notatki.",
       },
-      { property: "og:title", content: "CHAPS — Twój jadłospis Low FODMAP" },
+      { property: "og:title", content: "CHAPS – Twój jadłospis Low FODMAP" },
       {
         property: "og:description",
         content: "Twój plan posiłków, osobiste cele kalorii, nawodnienie i notatki.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "CHAPS — Twój jadłospis Low FODMAP" },
+      { name: "twitter:title", content: "CHAPS – Twój jadłospis Low FODMAP" },
       {
         name: "twitter:description",
         content: "Twój plan posiłków, osobiste cele kalorii, nawodnienie i notatki.",
@@ -106,13 +106,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Figtree:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap",
-      },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -183,10 +179,6 @@ function RootComponent() {
       data.subscription.unsubscribe();
     };
   }, [queryClient, router]);
-
-  useEffect(() => {
-    applyTheme("blush-lavender");
-  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -4,9 +4,9 @@ import { AccountForm } from "@/components/AccountForm";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
-    { title: "CHAPS — Logowanie i rejestracja" },
+    { title: "CHAPS – Logowanie i rejestracja" },
     { name: "description", content: "Zaloguj się do konta CHAPS." },
-    { property: "og:title", content: "CHAPS — Logowanie i rejestracja" },
+    { property: "og:title", content: "CHAPS – Logowanie i rejestracja" },
     { property: "og:description", content: "Twoje konto, przepisy i osobiste cele w CHAPS." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }),

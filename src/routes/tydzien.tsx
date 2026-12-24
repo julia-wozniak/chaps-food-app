@@ -42,12 +42,12 @@ function randomizeWeek(days: string[], slots: MealCategory[], avoidBackToBack = 
 export const Route = createFileRoute("/tydzien")({
   head: () => ({
     meta: [
-      { title: "CHAPS — Tydzień — plan posiłków" },
+      { title: "CHAPS – Plan posiłków" },
       {
         name: "description",
         content: "Zaplanuj posiłki z góry na 1–14 dni w czytelnym widoku tygodniowym.",
       },
-      { property: "og:title", content: "CHAPS — Tydzień — plan posiłków" },
+      { property: "og:title", content: "CHAPS – Plan posiłków" },
       {
         property: "og:description",
         content: "Zaplanuj posiłki z góry na 1–14 dni w czytelnym widoku tygodniowym.",
@@ -89,7 +89,7 @@ function WeekPage() {
   }, [days]);
 
   return (
-    <AppShell title={t("Tydzień")} wide>
+    <AppShell title={t("Plan")} wide>
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="flex items-center gap-1">
           <Button
@@ -166,10 +166,10 @@ function WeekPage() {
       )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? `${t("Wybierz")} — ${t(MEAL_LABELS[editing.cat])}` : ""}
+              {editing ? `${t("Wybierz")} – ${t(MEAL_LABELS[editing.cat])}` : ""}
             </DialogTitle>
           </DialogHeader>
           {editing && (
@@ -344,7 +344,7 @@ function PickList({
   return (
     <div className="space-y-3">
       <div>
-        <div className="mb-1.5 text-xs font-semibold uppercase tracking-normal text-muted-foreground">
+        <div className="mb-1.5 text-xs font-semibold text-muted-foreground">
           {" "}
           {t("Wybierz z pory dnia")}
         </div>
@@ -362,6 +362,7 @@ function PickList({
               <Button
                 variant="ghost"
                 key={c}
+                aria-pressed={active}
                 onClick={() => setSourceCat(c)}
                 className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
                   active
@@ -415,7 +416,7 @@ function PickList({
                   </div>
                 )}
                 {from && from !== cat && (
-                  <div className="mt-1 inline-block rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium uppercase tracking-normal text-muted-foreground">
+                  <div className="mt-1 inline-block rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                     {" "}
                     {t("z:")}
                     {t(MEAL_LABELS[from])}

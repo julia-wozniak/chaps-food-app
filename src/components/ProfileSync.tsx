@@ -79,7 +79,7 @@ function Sync({ userId, children }: { userId: string; children: ReactNode }) {
         .then(async () => {
           const parsed = profileSettingsSchema.safeParse(settings);
           if (!parsed.success) {
-            if (active) setState(t("Sprawdź wartości ustawień — nie zostały zapisane na koncie."));
+            if (active) setState(t("Sprawdź wartości ustawień – nie zostały zapisane na koncie."));
             return;
           }
           const { error } = await supabase
