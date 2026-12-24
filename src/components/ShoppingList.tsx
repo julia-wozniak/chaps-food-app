@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chapsik } from "@/components/Brand";
+import { MissingMeal } from "@/components/MissingMeal";
 import { Progress } from "@/components/ui/progress";
 import { useDay, useMealSlots } from "@/lib/app-store";
 import { DEFAULT_SELECTION, MEAL_LABELS } from "@/lib/diet-data";
@@ -26,6 +27,10 @@ export function ShoppingList({ date }: { date: string }) {
     }
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "pl"));
   }, [day, slots, rows, t]);
+
+  const missing = slots.filter(
+    (cat) => !resolveMealEntry(day.selection[cat] ?? DEFAULT_SELECTION[cat], rows),
+  );
 
   const storageKey = `chaps-shopping-${date}`;
   const [checked, setChecked] = useState<string[]>([]);
@@ -64,6 +69,13 @@ export function ShoppingList({ date }: { date: string }) {
 
   return (
     <div>
+      {missing.length > 0 && (
+        <div className="mb-5 space-y-3">
+          {missing.map((cat) => (
+            <MissingMeal key={cat} category={cat} />
+          ))}
+        </div>
+      )}
       <p role="status" className="mb-2 text-sm text-muted-foreground">
         {t("Kupione:")} {bought.length} / {items.length}
       </p>

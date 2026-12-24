@@ -111,6 +111,7 @@ roadmap.md         # current scope and progress
 ## Privacy and costs
 
 - Each user can read and write only their own data. Supabase row-level security enforces this.
+- From their profile, people can download their data as a JSON file and delete their account with everything in it. A single PDF import can be deleted with its recipes and photos.
 - Uploaded PDFs are sent to the Claude API for extraction and are not stored by the app.
 - Paid AI calls (PDF extraction and photos) are deduplicated by file or recipe hash. Calls are never retried automatically, even when the result is uncertain, so you are not charged twice.
 

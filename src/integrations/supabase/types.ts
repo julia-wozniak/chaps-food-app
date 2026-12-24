@@ -108,6 +108,7 @@ export type Database = {
           file_name: string
           id: string
           owner_id: string
+          original_result: Json | null
           page_count: number
           result: Json | null
           status: string
@@ -119,6 +120,7 @@ export type Database = {
           file_name: string
           id?: string
           owner_id: string
+          original_result?: Json | null
           page_count: number
           result?: Json | null
           status?: string
@@ -130,6 +132,7 @@ export type Database = {
           file_name?: string
           id?: string
           owner_id?: string
+          original_result?: Json | null
           page_count?: number
           result?: Json | null
           status?: string
@@ -183,6 +186,47 @@ export type Database = {
           },
         ]
       }
+      recipes: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          import_id: string | null
+          owner_id: string
+          position: number
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          id?: string
+          import_id?: string | null
+          owner_id: string
+          position?: number
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          import_id?: string | null
+          owner_id?: string
+          position?: number
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipes_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "recipe_pdf_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -191,6 +235,10 @@ export type Database = {
       claim_ai_usage: {
         Args: { p_kind: string }
         Returns: string
+      }
+      delete_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
     }
     Enums: {

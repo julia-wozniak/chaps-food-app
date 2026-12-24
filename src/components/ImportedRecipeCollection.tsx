@@ -115,7 +115,9 @@ function Collection({ filters }: { filters: string[] }) {
                     <UtensilsCrossed className="h-8 w-8" aria-hidden />
                   </div>
                   <div className="absolute inset-0">
-                    <RecipePhoto importId={row.import_id} recipe={row.recipe} cover />
+                    {row.import_id && (
+                      <RecipePhoto importId={row.import_id} recipe={row.recipe} cover />
+                    )}
                   </div>
                 </div>
               }

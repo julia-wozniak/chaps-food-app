@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { DateStrip } from "@/components/DateStrip";
 import { AppShell } from "@/components/AppShell";
+import { MissingMeal } from "@/components/MissingMeal";
 import { RecipeCard } from "@/components/RecipeCard";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -189,7 +190,7 @@ function DayContent({ date }: { date: string }) {
         </h2>
         {slots.map((cat) => {
           const recipe = resolveMealEntry(day.selection[cat] ?? DEFAULT_SELECTION[cat], rows);
-          if (!recipe) return null;
+          if (!recipe) return <MissingMeal key={cat} category={cat} />;
           return (
             <RecipeCard
               key={cat}

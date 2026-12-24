@@ -2,6 +2,7 @@ import { useLanguage } from "@/lib/language";
 import { ReminderSettingsPanel } from "@/components/Reminders";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { AccountData } from "@/components/AccountData";
 import { AccountDetails } from "@/components/AccountDetails";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -181,6 +182,7 @@ function Content() {
           </Button>}
         </div>
       </div>
+      <AccountData />
     </div>
   );
 }

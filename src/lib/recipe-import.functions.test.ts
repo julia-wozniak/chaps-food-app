@@ -50,6 +50,14 @@ describe("paid PDF reading", () => {
     expect(query.insert).toHaveBeenCalledTimes(1);
     expect(finalMessage).toHaveBeenCalledTimes(1);
   });
+  it("gives every recipe its own id, ignoring any id from the AI", async () => {
+    const { query, run } = setup(null);
+    const recipe = { id: "00000000-0000-4000-8000-000000000001", name: "Owsianka", ingredients: [], steps: [], pages: [1], notes: "" };
+    finalMessage.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ recipes: [recipe, recipe], warnings: [] }) }] });
+    await run();
+    const ids = query.update.mock.lastCall?.[0].result.recipes.map((r: { id: string }) => r.id);
+    expect(new Set([...ids, recipe.id]).size).toBe(3);
+  });
   it("returns an earlier result free of charge", async () => {
     const { rpc, run } = setup({ ...failed, status: "review", result: empty });
     expect(await run(true)).toMatchObject({ cached: true });

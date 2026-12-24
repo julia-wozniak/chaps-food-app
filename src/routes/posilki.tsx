@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { RecipeSections } from "@/components/RecipeSections";
 import { AppShell } from "@/components/AppShell";
+import { MissingMeal } from "@/components/MissingMeal";
 import { RecipeCard } from "@/components/RecipeCard";
 import { ImportedRecipeCollection } from "@/components/ImportedRecipeCollection";
 import {
@@ -185,7 +186,9 @@ function Content({ date, filters }: { date: string; filters: string[] }) {
               <h3 className="text-lg">
                 {t(MEAL_LABELS[cat])}
               </h3>
-              {selected && (
+              {!selected ? (
+                <MissingMeal category={cat} />
+              ) : (
                 <RecipeCard
                   recipe={selected}
                   category={cat}

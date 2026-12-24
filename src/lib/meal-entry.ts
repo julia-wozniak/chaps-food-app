@@ -7,7 +7,8 @@ export const IMPORTED_PREFIX = "pdf:";
 
 export type ImportedRow = {
   id: string;
-  import_id: string;
+  /** Empty for recipes that did not come from a PDF. */
+  import_id: string | null;
   recipe: ImportedRecipe;
 };
 

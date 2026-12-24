@@ -4,6 +4,8 @@ export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 export const MAX_PDF_PAGES = 50;
 
 export const importedRecipeSchema = z.object({
+  /** Given by the server, never by the AI. Meal plans refer to it, so edits must keep it. */
+  id: z.string().uuid().optional(),
   name: z.string().min(1).max(500),
   ingredients: z.array(z.object({ name: z.string().max(1000), amount: z.string().max(500) })).max(200),
   steps: z.array(z.string().max(15000)).max(200),

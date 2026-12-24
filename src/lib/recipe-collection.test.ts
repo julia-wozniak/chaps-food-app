@@ -23,7 +23,7 @@ describe("private approved recipe collection", () => {
     const query = {
       select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      then: (resolve: (value: unknown) => unknown) => resolve({ data: [{ id: "recipe-1", recipe }], error: null }),
+      then: (resolve: (value: unknown) => unknown) => resolve({ data: [{ id: "recipe-1", import_id: "import-1", content: recipe }], error: null }),
     };
     const handler = listApprovedRecipes as unknown as (args: unknown) => Promise<{ recipe: typeof recipe }[]>;
     const result = await handler({ context: { userId: "owner-1", supabase: { from: () => query } } });

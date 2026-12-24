@@ -278,13 +278,18 @@ function PlanCell({
   const day = useStore((s) => s.days[date]);
   const recipeId = day?.selection[cat] ?? recipesFor(cat)[0].id;
   const eaten = day?.eaten[cat] ?? false;
-  const recipe = resolveMealEntry(recipeId, rows) ?? recipesFor(cat)[0];
-  const img = isImportedEntryId(recipeId) ? "" : recipeImage(recipe.id, cat);
+  const { isLoading, isError } = useApprovedRecipes();
+  const recipe = resolveMealEntry(recipeId, rows);
+  // Never show another dish in place of a recipe that is missing or not loaded yet.
+  const name = recipe?.name ?? t(
+    isLoading ? "Wczytywanie przepisów" : isError ? "Nie udało się wczytać Twoich przepisów." : "Tego przepisu już nie ma.",
+  );
+  const img = !recipe || isImportedEntryId(recipeId) ? "" : recipeImage(recipe.id, cat);
 
   return (
     <Button
       variant="ghost"
-      aria-label={`${t(MEAL_LABELS[cat])}, ${date}: ${recipe.name}. ${t("Zmień posiłek")}`}
+      aria-label={`${t(MEAL_LABELS[cat])}, ${date}: ${name.replace(/\.$/, "")}. ${t("Zmień posiłek")}`}
       onClick={() => onEdit(date, cat)}
       className={`group relative overflow-hidden rounded-lg border p-0 text-left whitespace-normal h-auto justify-start flex-col items-stretch transition-colors ${
         eaten ? "border-primary/60 bg-primary/5" : "border-border bg-card hover:border-primary/40"
@@ -292,7 +297,7 @@ function PlanCell({
     >
       <div className="relative h-20 w-full overflow-hidden bg-muted">
         {img ? (
-          <img src={img} alt={recipe.name} className="h-full w-full object-cover" loading="lazy" />
+          <img src={img} alt={name} className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <div className="grid h-full w-full place-items-center text-muted-foreground">
             <UtensilsCrossed className="h-6 w-6" aria-hidden />
@@ -305,8 +310,8 @@ function PlanCell({
         )}
       </div>
       <div className="px-2.5 py-2">
-        <div className="line-clamp-3 min-h-14 text-sm leading-snug">{recipe.name}</div>
-        {recipe.macros.kcal > 0 && (
+        <div className="line-clamp-3 min-h-14 text-sm leading-snug">{name}</div>
+        {recipe && recipe.macros.kcal > 0 && (
           <div className="mt-0.5 text-xs text-muted-foreground">{recipe.macros.kcal} kcal</div>
         )}
       </div>

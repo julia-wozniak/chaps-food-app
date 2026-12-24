@@ -11,6 +11,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  deleteRecipeImport,
   extractPdfRecipes,
   listRecipeImports,
   saveRecipeImport,
@@ -32,6 +40,7 @@ export function RecipeImporter() {
   const list = useServerFn(listRecipeImports);
   const save = useServerFn(saveRecipeImport);
   const saveReview = useServerFn(saveRecipeReview);
+  const removeImport = useServerFn(deleteRecipeImport);
   const fileInput = useRef<HTMLInputElement>(null);
   const pdfUrl = useRef<string | null>(null);
   const { userId, ready } = useAuthState();
@@ -48,6 +57,9 @@ export function RecipeImporter() {
   const [importId, setImportId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [retry, setRetry] = useState(false);
+  const [toDelete, setToDelete] = useState<ImportHistory[number] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -125,6 +137,29 @@ export function RecipeImporter() {
       } catch {
         /* Keep the extraction result visible. */
       }
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await removeImport({ data: { id: toDelete.id } });
+      setHistory((rows) => rows.filter((row) => row.id !== toDelete.id));
+      if (importId === toDelete.id) {
+        setResult(null);
+        setImportId(null);
+        setSaved(false);
+      }
+      setToDelete(null);
+      await queryClient.invalidateQueries({ queryKey: ["approved-recipes", userId] });
+    } catch (e) {
+      setDeleteError(
+        e instanceof Error ? e.message : "Nie udało się usunąć importu. Spróbuj ponownie.",
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -272,7 +307,7 @@ export function RecipeImporter() {
             </p>
           )}
           {result.recipes.map((recipe, index) => (
-            <details key={index} className="rounded-lg border border-border bg-card p-4">
+            <details key={recipe.id ?? index} className="rounded-lg border border-border bg-card p-4">
               <summary className="cursor-pointer break-words text-sm font-semibold">
                 {recipe.name}{" "}
                 <span className="font-normal text-muted-foreground">
@@ -282,7 +317,7 @@ export function RecipeImporter() {
               <div className="mt-4 space-y-4">
                 {importId && (
                   <RecipePhoto
-                    key={`${importId}-${index}`}
+                    key={`${importId}-${recipe.id ?? index}`}
                     importId={importId}
                     recipe={recipe}
                     editable
@@ -472,6 +507,7 @@ export function RecipeImporter() {
                   </p>
                 )}
               </div>
+              <div className="flex shrink-0 items-center gap-1">
               {item.result && (
                 <Button
                   variant="outline"
@@ -488,10 +524,56 @@ export function RecipeImporter() {
                   {t("Otw\xF3rz")}
                 </Button>
               )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled={busy || saving}
+                  aria-label={`${t("Usuń import")}: ${item.file_name}`}
+                  title={t("Usuń import")}
+                  onClick={() => {
+                    setDeleteError("");
+                    setToDelete(item);
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           ))}
         </section>
       )}
+      <Dialog
+        open={Boolean(toDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setToDelete(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Usunąć ten import?")}</DialogTitle>
+            <DialogDescription>
+              <strong className="break-words">{toDelete?.file_name}</strong>
+              <br />
+              {t(
+                "Znikną też przepisy i zdjęcia z tego dokumentu. W dniach, w których są zaplanowane, trzeba będzie wybrać inny posiłek. Tego nie da się cofnąć.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteError && (
+            <p role="alert" className="text-sm text-destructive">
+              {t(deleteError)}
+            </p>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button variant="outline" disabled={deleting} onClick={() => setToDelete(null)}>
+              {t("Anuluj")}
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? t("Usuwanie…") : t("Usuń import")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
