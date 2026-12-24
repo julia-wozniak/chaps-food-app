@@ -7,10 +7,16 @@ export type FodmapProduct = {
   orange?: string; // moderate portion
   red?: string; // high FODMAP portion
   note?: string;
+  aliases?: string[]; // approved other spellings, matched exactly
+  source?: FodmapSource;
+  /** Grams per portion. lowUpTo 0 means high in any amount. */
+  limits?: { lowUpTo: number; moderateUpTo?: number };
 };
 
-// Educational reference based on commonly published low FODMAP portion guidelines.
-// Always verify current thresholds in the official Monash FODMAP app before use.
+export type FodmapSource = { title: string; url: string; checkedOn: string };
+
+// The green/orange/red texts below have no recorded source, so the app does not show them.
+// An entry becomes visible (RATED_PRODUCTS) once it has both a source and limits.
 export const FODMAP_CATEGORIES = [
   "Warzywa",
   "Owoce",
@@ -205,3 +211,6 @@ export const FODMAP_PRODUCTS: FodmapProduct[] = [
   { name: "Rum, wódka, gin (czyste)", category: "Napoje", green: "30 ml" },
   { name: "Napoje słodzone HFCS", category: "Napoje", red: "każda ilość" },
 ];
+
+/** The only products the app may rate or list. */
+export const RATED_PRODUCTS = FODMAP_PRODUCTS.filter((p) => p.source && p.limits);

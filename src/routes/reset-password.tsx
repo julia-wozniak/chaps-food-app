@@ -30,8 +30,10 @@ function ResetPassword() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
     // The root subscriber records PASSWORD_RECOVERY before the auth client clears the hash.
+    // Invited testers set their first password here too.
     const recovery =
-      params.get("type") === "recovery" || sessionStorage.getItem("chaps-recovery") === "yes";
+      ["recovery", "invite"].includes(params.get("type") ?? "") ||
+      sessionStorage.getItem("chaps-recovery") === "yes";
     void supabase.auth.getUser().then(({ data }) => setValid(recovery && Boolean(data.user)));
   }, []);
   return (

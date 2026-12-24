@@ -15,7 +15,7 @@ import { importedRowToRecipe, type ImportedRow } from "@/lib/meal-entry";
 import { actions, useStore } from "@/lib/app-store";
 import { recipeImage, INGREDIENT_SWAPS } from "@/lib/meal-media";
 import { ingredientRisk, recipeRisk, RISK_META } from "@/lib/fodmap-risk";
-import { FodmapPortion as PortionBox } from "@/components/FodmapPortion";
+import { FodmapLimits } from "@/components/FodmapPortion";
 
 export function RecipeCard({
   recipe,
@@ -79,7 +79,7 @@ export function RecipeCard({
         <div
           className={`absolute bottom-2 left-2 rounded-full border px-2 py-0.5 text-xs font-semibold backdrop-blur ${riskMeta.badge}`}
         >
-          {riskMeta.emoji} {t(riskMeta.label)}
+          {riskMeta.emoji} {t(riskMeta.recipeLabel ?? riskMeta.label)}
         </div>
       </div>
 
@@ -151,7 +151,7 @@ export function RecipeCard({
                   <span
                     className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${riskMeta.badge}`}
                   >
-                    {riskMeta.emoji} {t(riskMeta.label)}
+                    {riskMeta.emoji} {t(riskMeta.recipeLabel ?? riskMeta.label)}
                   </span>
                 </div>
                 <div>
@@ -200,7 +200,7 @@ function IngredientRow({ name, amount }: { name: string; amount: string }) {
   const [open, setOpen] = useState(false);
   const swaps = INGREDIENT_SWAPS[name];
   const hasSwaps = swaps && swaps.length > 0;
-  const { level, product } = ingredientRisk(name);
+  const { level, product } = ingredientRisk(name, amount);
   const meta = RISK_META[level];
   const canOpen = hasSwaps || !!product;
 
@@ -228,15 +228,21 @@ function IngredientRow({ name, amount }: { name: string; amount: string }) {
           {product && (
             <div>
               <div className="mb-1 font-medium text-muted-foreground">
-                {" "}
-                {t("Porcja wg Monash")}
-                <span className="opacity-70">({product.name})</span>
+                {t("Porcja w gramach")} <span className="opacity-70">({product.name})</span>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
-                <PortionBox color="emerald" label="🟢" value={product.green} />
-                <PortionBox color="amber" label="🟡" value={product.orange} />
-                <PortionBox color="rose" label="🔴" value={product.red} />
+                <FodmapLimits product={product} />
               </div>
+              {product.source && (
+                <a
+                  href={product.source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 block text-xs underline"
+                >
+                  {product.source.title}, {product.source.checkedOn}
+                </a>
+              )}
               {product.note && (
                 <div className="mt-1 text-xs text-muted-foreground">ℹ {product.note}</div>
               )}
@@ -245,7 +251,7 @@ function IngredientRow({ name, amount }: { name: string; amount: string }) {
           {hasSwaps && (
             <div>
               <div className="mb-1 font-medium text-muted-foreground">
-                {t("Mo\u017Cliwe zamienniki low FODMAP:")}
+                {t("Pomysły na zamianę (nie sprawdziliśmy ich pod kątem FODMAP):")}
               </div>
               <ul className="space-y-0.5">
                 {swaps?.map((s, i) => (
@@ -394,7 +400,7 @@ function SwapButton({
                   <span
                     className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${rMeta.badge}`}
                   >
-                    {rMeta.emoji}
+                    {rMeta.emoji} {t(rMeta.recipeLabel ?? rMeta.label)}
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">

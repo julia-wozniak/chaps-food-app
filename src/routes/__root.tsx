@@ -146,7 +146,13 @@ function RootComponent() {
   useEffect(() => {
     let active = true;
     let changed = false;
+    // Read before the auth client clears the hash. Invited testers have no password yet.
+    const invited = new URLSearchParams(window.location.hash.slice(1)).get("type") === "invite";
     void supabase.auth.getUser().then(({ data }) => {
+      if (active && invited && data.user) {
+        sessionStorage.setItem("chaps-recovery", "yes");
+        void router.navigate({ to: "/reset-password" });
+      }
       if (active && !changed) {
         setStoreOwner(data.user?.id ?? null);
         setAuth({ userId: data.user?.id ?? null, ready: true });

@@ -50,6 +50,13 @@
       "when": 1797951299239,
       "tag": "0006_recipe_photo_bucket",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798149195114,
+      "tag": "0007_ai_usage_limits",
+      "breakpoints": true
     }
   ]
 }

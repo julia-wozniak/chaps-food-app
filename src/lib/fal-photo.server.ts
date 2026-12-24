@@ -28,12 +28,14 @@ export async function generateFalPhoto(prompt: string, key: string) {
     redirect: "manual",
   });
   if (!response.ok) {
+    // For the owner: 402 means no Fal.ai funds, 401 or 403 a rejected key.
+    console.error("Fal.ai request failed", { status: response.status });
     // Do not echo provider bodies: they can contain credentials or private recipe text.
     const rejected = [400, 401, 402, 403, 404, 422, 429].includes(response.status);
     const message = response.status === 402
-      ? "Brakuje środków na koncie Fal.ai. Doładuj saldo przed generowaniem zdjęcia."
+      ? "Generowanie zdjęć jest chwilowo niedostępne."
       : response.status === 401 || response.status === 403
-        ? "Fal.ai odrzuciło dostęp. Sprawdź zapisany klucz i uprawnienia konta."
+        ? "Generowanie zdjęć jest chwilowo niedostępne."
         : response.status === 429
           ? "Fal.ai chwilowo nie przyjmuje kolejnych zdjęć. Spróbuj później."
           : rejected ? `Fal.ai odrzuciło generowanie zdjęcia (HTTP ${response.status}).`

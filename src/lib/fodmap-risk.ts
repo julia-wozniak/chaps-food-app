@@ -1,9 +1,7 @@
-import { FODMAP_PRODUCTS, type FodmapProduct } from "./fodmap-data";
-import { RECIPES, MEAL_ORDER, type MealCategory, type Recipe } from "./diet-data";
+import { RATED_PRODUCTS, type FodmapProduct } from "./fodmap-data";
+import { RECIPES, MEAL_ORDER, type Recipe } from "./diet-data";
 
 export type RiskLevel = "green" | "orange" | "red" | "unknown";
-
-const RISK_ORDER: Record<RiskLevel, number> = { unknown: 0, green: 1, orange: 2, red: 3 };
 
 function normalize(s: string) {
   return s
@@ -15,49 +13,58 @@ function normalize(s: string) {
     .trim();
 }
 
-// Precompute normalized product entries once, sorted by length desc for greedy match.
-const NORM_PRODUCTS: { norm: string; product: FodmapProduct }[] = FODMAP_PRODUCTS.map((p) => ({
-  norm: normalize(p.name.replace(/\s*\(.*?\)\s*/g, " ")),
-  product: p,
-})).sort((a, b) => b.norm.length - a.norm.length);
-
-export function classifyProduct(p: FodmapProduct): RiskLevel {
-  if (p.green && !p.red) return "green";
-  if (p.green && p.red) return "orange"; // safe portion exists but exceeding it is risky
-  if (p.orange && !p.green) return "orange";
-  if (p.red && !p.green && !p.orange) return "red";
-  return "unknown";
-}
-
-export function findFodmapMatch(ingredientName: string): FodmapProduct | undefined {
-  const n = normalize(ingredientName);
+/** Exact name or approved alias only: a similar name can be a different food ("Jogurt" / "Jogurt bez laktozy"). */
+export function findFodmapMatch(
+  ingredientName: string,
+  products: FodmapProduct[] = RATED_PRODUCTS,
+): FodmapProduct | undefined {
+  // "2 ząbki czosnku" names the same food as "ząbki czosnku".
+  const n = normalize(ingredientName).replace(/^\d+ /, "");
   if (!n) return undefined;
-  // find product whose name is a substring of ingredient or vice versa
-  for (const { norm, product } of NORM_PRODUCTS) {
-    if (!norm) continue;
-    if (n.includes(norm) || norm.includes(n)) return product;
-  }
-  return undefined;
+  return products.find(
+    (p) => p.source && p.limits && [p.name, ...(p.aliases ?? [])].some((name) => normalize(name) === n),
+  );
 }
 
-export function ingredientRisk(ingredientName: string): { level: RiskLevel; product?: FodmapProduct } {
-  const product = findFodmapMatch(ingredientName);
-  if (!product) return { level: "unknown" };
-  return { level: classifyProduct(product), product };
+/** Weight in grams, or null unless the text gives exactly one weight ("75 g", "50-75 g", "1 szt. (75 g)"). */
+export function parseGrams(amount: string): number | null {
+  const text = amount
+    .toLowerCase()
+    .trim()
+    .replace(/(\d)\s(?=\d{3}(?!\d))/g, "$1")
+    .replace(/^1\s+(?=\p{L})/u, "");
+  // Any other number, as in "2 szt. (75 g)" or "1/2 kg", leaves the total unclear.
+  const found = text.match(/^[^\d½¼¾]*(?:\d+(?:[.,]\d+)?\s*[-–]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g)(?!\p{L})[^\d½¼¾]*$/u);
+  if (!found || /(^|\s)po\s/.test(text)) return null;
+  const value = Number(found[1].replace(",", "."));
+  return found[2] === "kg" ? value * 1000 : value;
 }
 
-export function recipeRisk(recipe: Pick<Recipe, "ingredients">): RiskLevel {
-  let worst: RiskLevel = "unknown";
-  for (const ing of recipe.ingredients) {
-    const { level } = ingredientRisk(ing.name);
-    if (RISK_ORDER[level] > RISK_ORDER[worst]) worst = level;
-  }
-  return worst;
+export function ingredientRisk(
+  ingredientName: string,
+  amount: string,
+  products?: FodmapProduct[],
+): { level: RiskLevel; product?: FodmapProduct } {
+  const product = findFodmapMatch(ingredientName, products);
+  if (!product?.limits) return { level: "unknown" };
+  const { lowUpTo, moderateUpTo = lowUpTo } = product.limits;
+  if (moderateUpTo === 0) return { level: "red", product };
+  const grams = parseGrams(amount);
+  if (grams === null) return { level: "unknown", product };
+  return { level: grams <= lowUpTo ? "green" : grams <= moderateUpTo ? "orange" : "red", product };
 }
 
-export const RISK_META: Record<RiskLevel, { label: string; emoji: string; dot: string; badge: string }> = {
+/** A known high ingredient always shows. Otherwise one unknown ingredient makes the recipe unknown, never low. */
+export function recipeRisk(recipe: Pick<Recipe, "ingredients">, products?: FodmapProduct[]): RiskLevel {
+  const levels = recipe.ingredients.map((i) => ingredientRisk(i.name, i.amount, products).level);
+  if (levels.includes("red")) return "red";
+  if (!levels.length || levels.includes("unknown")) return "unknown";
+  return levels.includes("orange") ? "orange" : "green";
+}
+
+export const RISK_META: Record<RiskLevel, { label: string; recipeLabel?: string; emoji: string; dot: string; badge: string }> = {
   green: {
-    label: "Bezpieczny",
+    label: "Niskie FODMAP",
     emoji: "🟢",
     dot: "bg-success",
     badge: "bg-success-soft text-success-foreground border-success/30",
@@ -75,7 +82,8 @@ export const RISK_META: Record<RiskLevel, { label: string; emoji: string; dot: s
     badge: "bg-danger-soft text-danger-foreground border-danger/30",
   },
   unknown: {
-    label: "Brak danych",
+    label: "Nie mamy danych",
+    recipeLabel: "Niepełne dane FODMAP",
     emoji: "⚪",
     dot: "bg-muted-foreground/40",
     badge: "bg-muted text-muted-foreground border-border",

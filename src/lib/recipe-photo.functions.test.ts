@@ -21,7 +21,7 @@ function context(jobs: unknown[]) {
     single: () => Promise.resolve({ data: { id: "import", status: "review", result: { recipes: [recipe], warnings: [] } }, error: null }),
     then: (resolve: (result: unknown) => unknown) => resolve({ data: jobs, error: null }),
   }));
-  return { userId: "owner", supabase: { from }, eq };
+  return { userId: "owner", supabase: { from, rpc: vi.fn().mockResolvedValue({ data: "ok", error: null }) }, eq };
 }
 const handler = generateRecipePhoto as unknown as (args: unknown) => Promise<unknown>;
 describe("paid photo protection", () => {
@@ -43,6 +43,16 @@ describe("paid photo protection", () => {
     await expect(handler({ data: { importId: "import", recipe: { ...recipe, name: "Inne danie" }, requestId, consent: true, regenerate: false }, context: ctx })).rejects.toThrow("Zapisz zmiany");
     expect(await photoRecipeHash(recipe)).toHaveLength(64);
   });
+  it.each([["user_limit", "limit zdjęć"], ["global_limit", "wszystkich kont"], [null, "Nie udało się sprawdzić"]])(
+    "sends nothing to Fal.ai when the usage check returns %s", async (answer, message) => {
+      vi.stubEnv("FAL_KEY", "test-only-credential");
+      const ctx = context([]);
+      ctx.supabase.rpc.mockResolvedValue({ data: answer, error: answer ? null : { code: "PGRST202" } } as never);
+      await expect(handler({ data: { importId: "import", recipe, requestId, consent: true, regenerate: false }, context: ctx })).rejects.toThrow(message);
+      expect(ctx.supabase.rpc).toHaveBeenCalledWith("claim_ai_usage", { p_kind: "photo" });
+      expect(generateFalPhoto).not.toHaveBeenCalled();
+    },
+  );
   it("accepts only a ready photo owned by the caller", async () => {
     const query = { update: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), single: vi.fn().mockResolvedValue({ data: { id: "photo" }, error: null }) };
     const accept = acceptRecipePhoto as unknown as (args: unknown) => Promise<unknown>;

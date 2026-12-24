@@ -1,3 +1,4 @@
+import type { FodmapProduct } from "@/lib/fodmap-data";
 import { useLanguage } from "@/lib/language";
 type PortionColor = "emerald" | "amber" | "rose";
 
@@ -7,7 +8,7 @@ const portionStyles: Record<PortionColor, string> = {
   rose: "bg-danger-soft text-danger-foreground",
 };
 
-export function FodmapPortion({
+function FodmapPortion({
   color,
   label,
   value,
@@ -24,5 +25,26 @@ export function FodmapPortion({
       <div className="text-xs font-medium">{t(label)}</div>
       <div className="mt-1 break-words text-xs font-semibold leading-snug">{value ?? "—"}</div>
     </div>
+  );
+}
+
+/** Portion limits of a product that has a source. */
+export function FodmapLimits({ product }: { product: FodmapProduct }) {
+  if (!product.limits) return null;
+  const { lowUpTo, moderateUpTo = lowUpTo } = product.limits;
+  return (
+    <>
+      <FodmapPortion
+        color="emerald"
+        label="🟢 Niskie"
+        value={lowUpTo > 0 ? `≤ ${lowUpTo} g` : undefined}
+      />
+      <FodmapPortion
+        color="amber"
+        label="🟡 Umiarkowane"
+        value={moderateUpTo > lowUpTo ? `≤ ${moderateUpTo} g` : undefined}
+      />
+      <FodmapPortion color="rose" label="🔴 Wysokie" value={`> ${moderateUpTo} g`} />
+    </>
   );
 }

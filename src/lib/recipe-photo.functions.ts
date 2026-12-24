@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { claimAiUsage } from "./ai-usage";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { importedRecipeSchema, recipeExtractionSchema } from "./recipe-import-schema";
 import { buildRecipePhotoPrompt, photoRecipeHash, PHOTO_BUCKET } from "./recipe-photo";
@@ -37,8 +38,9 @@ export const generateRecipePhoto = createServerFn({ method: "POST" })
     if (prior.some((job) => ["processing", "unknown"].includes(job.status))) throw new Error("Poprzednia generacja ma niepotwierdzony wynik. Nie ponawiamy płatnej operacji; sprawdź jej rozliczenie.");
     if (prior.some((job) => job.status === "ready") && !data.regenerate) throw new Error("Zdjęcie już istnieje. Nową wersję zamów przez „Wygeneruj ponownie”.");
     const key = process.env["FAL_KEY"];
-    if (!key) throw new Error("Generowanie zdjęć wymaga zapisanego klucza Fal.ai właściciela CHAPS.");
+    if (!key) throw new Error("Generowanie zdjęć jest chwilowo niedostępne.");
     const { generateFalPhoto, FalPhotoError } = await import("./fal-photo.server");
+    await claimAiUsage(context.supabase, "photo");
     const { data: job, error: insertError } = await context.supabase.from("recipe_photo_jobs")
       .insert({ owner_id: context.userId, import_id: data.importId, recipe_hash: hash, request_id: data.requestId })
       .select("id").single();

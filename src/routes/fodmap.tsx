@@ -4,9 +4,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
-import { FODMAP_CATEGORIES, FODMAP_PRODUCTS, type FodmapProduct } from "@/lib/fodmap-data";
+import { FODMAP_CATEGORIES, RATED_PRODUCTS, type FodmapProduct } from "@/lib/fodmap-data";
 import { FodmapLegend } from "@/components/FodmapLegend";
-import { FodmapPortion as PortionBox } from "@/components/FodmapPortion";
+import { FodmapLimits } from "@/components/FodmapPortion";
 import { Search } from "lucide-react";
 export const Route = createFileRoute("/fodmap")({
   head: () => ({
@@ -16,8 +16,7 @@ export const Route = createFileRoute("/fodmap")({
       },
       {
         name: "description",
-        content:
-          "Produkty low FODMAP w podziale zielony / pomarańczowy / czerwony z bezpiecznymi gramaturami.",
+        content: "Produkty z oceną FODMAP, porcją i źródłem.",
       },
       {
         property: "og:title",
@@ -25,8 +24,7 @@ export const Route = createFileRoute("/fodmap")({
       },
       {
         property: "og:description",
-        content:
-          "Produkty low FODMAP w podziale zielony / pomarańczowy / czerwony z bezpiecznymi gramaturami.",
+        content: "Produkty z oceną FODMAP, porcją i źródłem.",
       },
       {
         property: "og:type",
@@ -48,12 +46,10 @@ function FodmapPage() {
   const [cat, setCat] = useState<string | "all">("all");
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return FODMAP_PRODUCTS.filter((p) => {
+    return RATED_PRODUCTS.filter((p) => {
       if (cat !== "all" && p.category !== cat) return false;
       if (query && !p.name.toLowerCase().includes(query)) return false;
-      if (filter === "green" && !p.green) return false;
-      if (filter === "orange" && !p.orange) return false;
-      if (filter === "red" && !p.red) return false;
+      if (filter !== "all" && bestLevel(p) !== filter) return false;
       return true;
     });
   }, [q, filter, cat]);
@@ -66,6 +62,31 @@ function FodmapPage() {
     }
     return Array.from(map.entries());
   }, [filtered]);
+  if (RATED_PRODUCTS.length === 0)
+    return (
+      <AppShell title="FODMAP">
+        <section className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm leading-relaxed">
+          <h2 className="text-lg font-semibold">
+            {t("Nie mamy jeszcze sprawdzonych danych o produktach")}
+          </h2>
+          <p>
+            {t(
+              "Wcześniejsze oceny i porcje nie miały podanego źródła, dlatego je ukryliśmy. Wrócą, gdy każda będzie miała źródło i datę sprawdzenia.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Do tego czasu kieruj się zaleceniami dietetyka i oficjalną aplikacją Monash University FODMAP Diet. CHAPS nie jest z nią powiązany.",
+            )}
+          </p>
+          <Button asChild variant="outline">
+            <a href="https://www.monashfodmap.com/" target="_blank" rel="noreferrer">
+              {t("Otwórz stronę Monash FODMAP")}
+            </a>
+          </Button>
+        </section>
+      </AppShell>
+    );
   return (
     <AppShell title="FODMAP">
       <div className="mb-4 space-y-3">
@@ -114,10 +135,7 @@ function FodmapPage() {
       <div className="mb-4">
         <FodmapLegend />
         <p className="mt-2 px-1 text-xs text-muted-foreground">
-          {" "}
-          {t(
-            "Gramatury bazuj\u0105 na powszechnych progach edukacyjnych. Zawsze weryfikuj z oficjaln\u0105 aplikacj\u0105 Monash FODMAP.",
-          )}
+          {t("Każda ocena dotyczy podanej porcji. Źródło i data są przy produkcie.")}
         </p>
       </div>
 
@@ -185,40 +203,36 @@ function CatChip({
 }
 function ProductRow({ p }: { p: FodmapProduct }) {
   const { t } = useLanguage();
-  const primary = p.green
-    ? {
-        color: "emerald",
-        label: "Niskie",
-        value: p.green,
-      }
-    : p.orange
-      ? {
-          color: "amber",
-          label: "Umiarkowane",
-          value: p.orange,
-        }
-      : {
-          color: "rose",
-          label: "Wysokie",
-          value: p.red ?? "—",
-        };
-  const bar = borderClass(primary.color);
+  const bar = borderClass(bestLevel(p));
   return (
     <div className={`rounded-xl border-l-4 ${bar} border border-border bg-card p-3`}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold">{p.name}</h3>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1.5">
-        <PortionBox color="emerald" label="🟢 Niskie" value={p.green} />
-        <PortionBox color="amber" label={t("🟡 Umiarkowane")} value={p.orange} />
-        <PortionBox color="rose" label="🔴 Wysokie" value={p.red} />
+        <FodmapLimits product={p} />
       </div>
+      {p.source && (
+        <a
+          href={p.source.url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 block text-xs underline"
+        >
+          {p.source.title}, {p.source.checkedOn}
+        </a>
+      )}
       {p.note && <div className="mt-2 text-xs text-muted-foreground">ℹ {p.note}</div>}
     </div>
   );
 }
-function borderClass(color: string) {
-  if (color === "emerald") return "border-l-success";
-  if (color === "amber") return "border-l-warning";
+/** The lowest level this product can have in some portion. */
+function bestLevel(p: FodmapProduct): "green" | "orange" | "red" {
+  if (p.limits?.lowUpTo) return "green";
+  return p.limits?.moderateUpTo ? "orange" : "red";
+}
+function borderClass(level: string) {
+  if (level === "green") return "border-l-success";
+  if (level === "orange") return "border-l-warning";
   return "border-l-danger";
 }

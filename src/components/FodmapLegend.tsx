@@ -44,8 +44,8 @@ export function FodmapLegend({ compact = false }: { compact?: boolean }) {
               ⚪
             </span>
             <span>
-              <span className="font-medium">{t("Brak danych")}</span>{" "}
-              {t("\u2014 sk\u0142adnik spoza bazy Monash; sprawd\u017A w oficjalnej aplikacji.")}
+              <span className="font-medium">{t("Nie mamy danych")}</span>{" "}
+              {t("– nie mamy sprawdzonego źródła. To nie znaczy, że produkt jest bezpieczny.")}
             </span>
           </li>
         )}

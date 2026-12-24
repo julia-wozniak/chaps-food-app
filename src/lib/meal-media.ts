@@ -52,7 +52,7 @@ export function recipeImage(recipeId: string, category: MealCategory): string {
 }
 
 
-// Low FODMAP friendly ingredient swaps (verified generic alternatives).
+// Culinary swap ideas. Not checked for FODMAP content, and labelled that way in the app.
 export const INGREDIENT_SWAPS: Record<string, string[]> = {
   "Jajko kurze": ["Tofu naturalne (100g)", "Ser feta bez laktozy (60g)"],
   "Jajko": ["Tofu naturalne (100g)", "Ser feta bez laktozy (60g)"],

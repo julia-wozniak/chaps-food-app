@@ -19,7 +19,7 @@ export function AccountDetails() {
       <section className="space-y-3 border-b border-border pb-6">
         <h2 className="font-editorial text-2xl">{t("Twoje konto")}</h2>
         <Button asChild className="w-full">
-          <Link to="/auth">{t("Zaloguj się lub utwórz konto")}</Link>
+          <Link to="/auth">{t("Zaloguj się")}</Link>
         </Button>
       </section>
     );

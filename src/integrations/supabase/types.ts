@@ -188,7 +188,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_ai_usage: {
+        Args: { p_kind: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

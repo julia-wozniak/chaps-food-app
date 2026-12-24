@@ -7,6 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuthState } from "@/lib/auth-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+/** Test phase: accounts are invite-only. Also turn sign-ups off in Supabase, which is what enforces it. */
+const SIGNUP_OPEN: boolean = false;
+
 export function AccountForm() {
   const { t } = useLanguage();
   const { userId, ready } = useAuthState();
@@ -60,7 +64,7 @@ export function AccountForm() {
   };
   return (
     <div className="space-y-6">
-      {mode !== "forgot" && (
+      {SIGNUP_OPEN && mode !== "forgot" && (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("Konto")}>
           <Button
             aria-pressed={mode === "login"}
@@ -85,6 +89,11 @@ export function AccountForm() {
             ? t("Odzyskaj dostęp")
             : t("Dobrze Cię widzieć")}
       </h2>
+      {!SIGNUP_OPEN && (
+        <p className="text-sm text-muted-foreground">
+          {t("CHAPS jest w fazie testów. Konta są na razie tylko na zaproszenie.")}
+        </p>
+      )}
       {mode !== "forgot" && (
         <div className="space-y-5">
           <Button

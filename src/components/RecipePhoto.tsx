@@ -154,7 +154,7 @@ export function RecipePhoto({
             <>
               <p className="text-xs text-muted-foreground">
                 {t(
-                  "Fal.ai · FLUX Schnell · jedno zdjęcie 1024 × 1024. Koszt pokrywany z konta Fal.ai właściciela CHAPS, według aktualnego cennika. Każda nowa wersja jest osobną płatną operacją.",
+                  "Zdjęcie tworzy firma Fal.ai (model FLUX Schnell) na podstawie nazwy, składników i przygotowania potrawy.",
                 )}
               </p>
               <label className="flex items-start gap-2 text-xs leading-relaxed">
@@ -164,7 +164,7 @@ export function RecipePhoto({
                   onCheckedChange={(value) => setConsent(value === true)}
                 />
                 {t(
-                  "Zgadzam się na przekazanie nazwy, składników i przygotowania potrawy do Fal.ai oraz płatne wygenerowanie jednego zdjęcia.",
+                  "Zgadzam się na przekazanie nazwy, składników i przygotowania potrawy firmie Fal.ai.",
                 )}
               </label>
               <Button

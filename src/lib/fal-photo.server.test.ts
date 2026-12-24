@@ -27,7 +27,7 @@ describe("Fal.ai recipe photos", () => {
   });
   it("reports missing Fal.ai funds as a definitive rejected request", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private provider detail", { status: 402 })));
-    await expect(generateFalPhoto("recipe", "test-only-credential")).rejects.toMatchObject({ uncertain: false, message: expect.stringContaining("Brakuje środków") });
+    await expect(generateFalPhoto("recipe", "test-only-credential")).rejects.toMatchObject({ uncertain: false, message: expect.stringContaining("chwilowo niedostępne") });
   });
   it("keeps provider server failures uncertain and never exposes their body", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private provider detail", { status: 500 })));
