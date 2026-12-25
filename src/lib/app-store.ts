@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { DAILY_TARGET, DEFAULT_SELECTION, MEAL_ORDER, type MealCategory } from "./diet-data";
+import type { Variety, WeekPlan } from "./week-plan";
 import type { ProfileSettings } from "./profile-settings";
 import { addDrink, removeDrink, type DrinkEntry, type DrinkType } from "./daily-journal";
 
@@ -25,7 +26,16 @@ type Store = {
   /** How many people the user cooks for. Kept on this device. */
   people: number;
   introDone: boolean;
+  /** Meals the week planner must leave alone, as "2026-12-28|obiad". Kept on this device, like the rest below. */
+  locked: string[];
+  variety: Variety;
+  /** The user's own package sizes in grams, by product key. */
+  packSizes: Record<string, number>;
+  /** Products at home, by product key: the last day they cover, or "always". */
+  atHome: Record<string, string>;
 };
+
+export const mealKey = (date: string, meal: MealCategory) => `${date}|${meal}`;
 
 export const MAX_PEOPLE = 8;
 
@@ -63,6 +73,10 @@ const INITIAL_STORE: Store = {
   kcalTarget: DAILY_TARGET.kcal,
   people: 1,
   introDone: false,
+  locked: [],
+  variety: "even",
+  packSizes: {},
+  atHome: {},
 };
 
 let store: Store = INITIAL_STORE;
@@ -186,6 +200,46 @@ export const actions = {
   },
   setSelection(date: string, cat: MealCategory, recipeId: string) {
     mutateDay(date, (d) => ({ ...d, selection: { ...d.selection, [cat]: recipeId } }));
+  },
+  /** Puts many dishes at once and returns a function that puts the previous ones back. */
+  applyPlan(plan: WeekPlan): () => void {
+    const before: WeekPlan = {};
+    const days = { ...store.days };
+    for (const [date, meals] of Object.entries(plan)) {
+      // A day without changes must not get a journal entry.
+      if (!Object.keys(meals).length) continue;
+      const day = days[date] ?? defaultDay();
+      before[date] = Object.fromEntries(
+        (Object.keys(meals) as MealCategory[]).map((meal) => [meal, day.selection[meal]]),
+      );
+      days[date] = { ...day, selection: { ...day.selection, ...meals } };
+    }
+    store = { ...store, days };
+    notify();
+    return () => void actions.applyPlan(before);
+  },
+  setLocked(date: string, meal: MealCategory, locked: boolean) {
+    const key = mealKey(date, meal);
+    const today = todayISO();
+    // Locks of past days no longer matter.
+    const others = store.locked.filter((k) => k !== key && k.slice(0, 10) >= today);
+    store = { ...store, locked: locked ? [...others, key] : others };
+    notify();
+  },
+  setVariety(variety: Variety) {
+    store = { ...store, variety };
+    notify();
+  },
+  /** Null removes the user's size, so the one from the recipes counts again. */
+  setPackSize(product: string, grams: number | null) {
+    const { [product]: _, ...rest } = store.packSizes;
+    store = { ...store, packSizes: grams ? { ...rest, [product]: grams } : rest };
+    notify();
+  },
+  setAtHome(product: string, until: string | null) {
+    const { [product]: _, ...rest } = store.atHome;
+    store = { ...store, atHome: until ? { ...rest, [product]: until } : rest };
+    notify();
   },
   addHydration(date: string, ml: number) {
     if (ml > 0) actions.addDrink(date, "water", ml);

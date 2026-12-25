@@ -19,3 +19,5 @@
 - Portions multiply the printed amounts in code (src/lib/portions.ts); text that can't be multiplied safely stays as printed with "× n", and the FODMAP level always uses the recipe's own amount.
 - Number of people and the first-steps flag are device-local store fields, not profile columns; search and filters, portions and the cooking step live in the URL.
 - Cooking timers count to a clock time in sessionStorage and ring only while the cooking screen is open; never promise background alarms.
+- The week planner (src/lib/week-plan.ts) is plain seeded code, no AI: it only picks which dish goes on which day within its own meal and never edits a recipe; package sizes come from the PDF or the user, and fresh products without a size are listed as unknown, never counted as zero leftovers.
+- Plan and Zakupy read the week through src/lib/use-week.ts; planned dishes go to the day's selection (synced with the journal), while locks, own package sizes and "Mam w domu" are device-local. "Bought" is kept per day and product, so one tick never hides what a later day still needs, and days without changes must not get a journal entry.

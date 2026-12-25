@@ -27,6 +27,9 @@ export function DailyJournalSync({ userId, children }: { userId: string; childre
     let unsubscribe = () => {};
     const known = new Map<string, Journal>();
     const saved = new Map<string, string>();
+    // On its way to the account. A change undone meanwhile must be compared with this, not with `saved`.
+    const sent = new Map<string, string>();
+    const latest = (day: string) => sent.get(day) ?? saved.get(day);
     const pendingKey = `chaps-journal-pending:${userId}`;
     const pending = new Map<string, Journal>();
     try {
@@ -55,7 +58,8 @@ export function DailyJournalSync({ userId, children }: { userId: string; childre
               : (known.get(day)?.targets ?? { ...getProfileSettings() }),
         };
         const signature = JSON.stringify(journal);
-        if (signature === saved.get(day)) return [];
+        if (signature === latest(day)) return [];
+        sent.set(day, signature);
         known.set(day, journal);
         pending.set(day, journal);
         return [{ day, journal, signature }];
@@ -81,6 +85,7 @@ export function DailyJournalSync({ userId, children }: { userId: string; childre
           if (error) throw error;
           rows.forEach((row) => {
             saved.set(row.day, row.signature);
+            if (sent.get(row.day) === row.signature) sent.delete(row.day);
             if (JSON.stringify(pending.get(row.day)) === row.signature) pending.delete(row.day);
           });
           persistPending();
@@ -88,6 +93,9 @@ export function DailyJournalSync({ userId, children }: { userId: string; childre
           await client.invalidateQueries({ queryKey: ["daily-history", userId] });
         })
         .catch(() => {
+          rows.forEach((row) => {
+            if (sent.get(row.day) === row.signature) sent.delete(row.day);
+          });
           if (validOwner()) setStatus("Nie zapisano dziennika. Sprawdź połączenie i ponów zapis.");
         });
     };
@@ -102,7 +110,15 @@ export function DailyJournalSync({ userId, children }: { userId: string; childre
               ? { ...getProfileSettings() }
               : (known.get(day)?.targets ?? { ...getProfileSettings() }),
         };
-        if (JSON.stringify(journal) !== saved.get(day)) { pending.set(day, journal); changed = true; }
+        if (JSON.stringify(journal) !== latest(day)) {
+          pending.set(day, journal);
+          changed = true;
+        } else if (pending.has(day)) {
+          // Changed and undone before saving: without this the undone version would return on reload.
+          if (sent.has(day)) pending.set(day, journal);
+          else pending.delete(day);
+          persistPending();
+        }
       }
       if (!changed) return;
       persistPending();

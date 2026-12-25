@@ -1,5 +1,5 @@
 /** Any of these means a plain multiplication could give a wrong amount: "2 x 50 g", "1/2 szt.", "3% tłuszczu", "B12", "1 000 g". */
-const UNCLEAR = /[½¼¾%×/]|\d\s*x\s*\d|\p{L}\d|\d \d{3}(?!\d)/iu;
+export const UNCLEAR = /[½¼¾%×/]|\d\s*x\s*\d|\p{L}\d|\d \d{3}(?!\d)/iu;
 
 /**
  * Multiplies the amounts printed in a recipe, e.g. "40 g; 2 łyżki" for 2 portions is "80 g; 4 łyżki".

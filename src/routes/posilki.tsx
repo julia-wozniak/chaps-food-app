@@ -6,6 +6,7 @@ import { Chapsik } from "@/components/Brand";
 import { DishPhoto } from "@/components/DishPhoto";
 import { DishLine } from "@/components/DishRow";
 import { RecipeSections } from "@/components/RecipeSections";
+import { Chip } from "@/components/Chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useHydrated, useStore } from "@/lib/app-store";
@@ -224,28 +225,6 @@ function Cookbook() {
         </div>
       )}
     </div>
-  );
-}
-
-function Chip({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`shrink-0 rounded-full border ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}
-    >
-      {children}
-    </Button>
   );
 }
 

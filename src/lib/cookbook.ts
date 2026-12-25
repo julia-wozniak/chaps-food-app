@@ -14,6 +14,7 @@ import {
   isImportedEntryId,
   type ImportedRow,
 } from "./meal-entry";
+import { fold } from "./product-facts";
 
 /** One dish, built in or from the user's PDF, as every screen shows it. */
 export type CookbookEntry = {
@@ -46,13 +47,6 @@ export function findEntry(id: string, rows: ImportedRow[]): CookbookEntry | null
   const found = findRecipeAnywhere(id);
   return found && { recipe: found.recipe, meal: found.category };
 }
-
-const fold = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/ł/g, "l")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
 
 export const QUICK_MINUTES = 15;
 
