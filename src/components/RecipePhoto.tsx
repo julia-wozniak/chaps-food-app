@@ -1,18 +1,13 @@
 import { useLanguage } from "@/lib/language";
 import { useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, Check, LoaderCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuthState } from "@/lib/auth-state";
-import {
-  acceptRecipePhoto,
-  generateRecipePhoto,
-  listRecipePhotos,
-} from "@/lib/recipe-photo.functions";
-import { photoRecipeContent, photoRecipeHash, PHOTO_BUCKET } from "@/lib/recipe-photo";
+import { acceptRecipePhoto, generateRecipePhoto } from "@/lib/recipe-photo.functions";
+import { useRecipePhotos, useRecipePhotoUrl } from "@/lib/recipe-photo-query";
 import type { ImportedRecipe } from "@/lib/recipe-import-schema";
 
 export function RecipePhoto({
@@ -20,9 +15,7 @@ export function RecipePhoto({
   recipe,
   editable = false,
   prepare,
-  cover = false,
 }: {
-  cover?: boolean;
   importId: string;
   recipe: ImportedRecipe;
   editable?: boolean;
@@ -30,7 +23,6 @@ export function RecipePhoto({
 }) {
   const { t } = useLanguage();
   const { userId } = useAuthState();
-  const list = useServerFn(listRecipePhotos);
   const generate = useServerFn(generateRecipePhoto);
   const accept = useServerFn(acceptRecipePhoto);
   const client = useQueryClient();
@@ -38,35 +30,12 @@ export function RecipePhoto({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
-  const { data: hash } = useQuery({
-    queryKey: ["photo-recipe-hash", photoRecipeContent(recipe)],
-    queryFn: () => photoRecipeHash(recipe),
-  });
-  const photos = useQuery({
-    queryKey: ["recipe-photos", userId, importId],
-    enabled: Boolean(userId),
-    queryFn: () => list({ data: { importId } }),
-  });
-  const matched = photos.data?.filter((photo) => photo.recipe_hash === hash) ?? [];
-  const accepted = matched.find((photo) => photo.status === "ready" && photo.accepted);
+  const { hash, photos, matched, accepted } = useRecipePhotos(importId, recipe);
   const newestReady = matched.find((photo) => photo.status === "ready");
   const pending = newestReady && !newestReady.accepted ? newestReady : undefined;
   const visible = editable ? (pending ?? accepted) : accepted;
   const unresolved = matched.find((photo) => ["processing", "unknown"].includes(photo.status));
-  const { data: image, isError: imageError } = useQuery({
-    queryKey: ["recipe-photo-url", userId, visible?.id],
-    enabled: Boolean(userId && visible?.storage_path),
-    staleTime: 20 * 60 * 1000,
-    refetchInterval: 20 * 60 * 1000,
-    queryFn: async () => {
-      if (!visible?.storage_path) return null;
-      const { data, error } = await supabase.storage
-        .from(PHOTO_BUCKET)
-        .createSignedUrl(visible.storage_path, 3600);
-      if (error) throw new Error(t("Nie udało się wczytać zdjęcia."));
-      return data.signedUrl;
-    },
-  });
+  const { data: image, isError: imageError } = useRecipePhotoUrl(visible);
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ["recipe-photos", userId, importId] });
     await client.invalidateQueries({ queryKey: ["approved-recipes", userId] });
@@ -74,15 +43,15 @@ export function RecipePhoto({
   if (!userId) return null;
   if (!editable && !visible) return null;
   return (
-    <div className={cover ? "h-full" : "space-y-3"}>
+    <div className="space-y-3">
       {image && (
-        <figure className={cover ? "h-full" : "space-y-1"}>
+        <figure className="space-y-1">
           <img
             src={image}
             alt={recipe.name}
-            className={cover ? "h-full w-full object-cover" : "aspect-square w-full rounded-lg object-cover"}
+            className="aspect-square w-full rounded-lg object-cover"
           />
-          <figcaption hidden={cover} className="text-xs text-muted-foreground">
+          <figcaption className="text-xs text-muted-foreground">
             {t("Ilustracja AI")}
             {pending && editable ? t(" · do zatwierdzenia") : ""}
           </figcaption>

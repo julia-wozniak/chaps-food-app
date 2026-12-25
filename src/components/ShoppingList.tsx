@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Chapsik } from "@/components/Brand";
 import { MissingMeal } from "@/components/MissingMeal";
 import { Progress } from "@/components/ui/progress";
-import { useDay, useMealSlots } from "@/lib/app-store";
+import { useDay, useMealSlots, useStore } from "@/lib/app-store";
 import { DEFAULT_SELECTION, MEAL_LABELS } from "@/lib/diet-data";
 import { useApprovedRecipes } from "@/lib/imported-recipes";
 import { useLanguage } from "@/lib/language";
 import { resolveMealEntry } from "@/lib/meal-entry";
+import { scaleAmount } from "@/lib/portions";
 
 /** Ingredients of one day's meals. Ticks are kept on this device. */
 export function ShoppingList({ date }: { date: string }) {
@@ -14,6 +15,7 @@ export function ShoppingList({ date }: { date: string }) {
   const day = useDay(date);
   const slots = useMealSlots();
   const { rows } = useApprovedRecipes();
+  const people = useStore((s) => s.people);
   const items = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const cat of slots) {
@@ -21,12 +23,12 @@ export function ShoppingList({ date }: { date: string }) {
       if (!recipe) continue;
       for (const ing of recipe.ingredients) {
         const amounts = map.get(ing.name) ?? [];
-        amounts.push(`${ing.amount} (${t(MEAL_LABELS[cat])})`);
+        amounts.push(`${scaleAmount(ing.amount, people)} (${t(MEAL_LABELS[cat])})`);
         map.set(ing.name, amounts);
       }
     }
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "pl"));
-  }, [day, slots, rows, t]);
+  }, [day, slots, rows, people, t]);
 
   const missing = slots.filter(
     (cat) => !resolveMealEntry(day.selection[cat] ?? DEFAULT_SELECTION[cat], rows),
@@ -78,6 +80,7 @@ export function ShoppingList({ date }: { date: string }) {
       )}
       <p role="status" className="mb-2 text-sm text-muted-foreground">
         {t("Kupione:")} {bought.length} / {items.length}
+        {people > 1 && `. ${t("Ilości dla osób:")} ${people}`}
       </p>
       <Progress
         aria-label={t("Kupione produkty")}

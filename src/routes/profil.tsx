@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AccountData } from "@/components/AccountData";
 import { AccountDetails } from "@/components/AccountDetails";
 import { AppShell } from "@/components/AppShell";
+import { ChoiceRow } from "@/components/ChoiceRow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MEAL_LABELS } from "@/lib/diet-data";
@@ -44,6 +45,7 @@ function Content() {
   const targetWeight = useStore((s) => s.targetWeight);
   const mealsPerDay = useStore((s) => s.mealsPerDay);
   const kcalTarget = useStore((s) => s.kcalTarget);
+  const people = useStore((s) => s.people);
   const [k, setK] = useState(String(kcalTarget));
   const [h, setH] = useState(String(hydrationTarget));
   const [w, setW] = useState(String(targetWeight));
@@ -138,6 +140,19 @@ function Content() {
             .map((c) => t(MEAL_LABELS[c]))
             .join(" · ")}
         </p>
+      </div>
+
+      <div className="border-b border-border py-5">
+        <h2 className="text-lg">{t("Dla ilu osób gotujesz?")}</h2>
+        <p className="mb-3 mt-1 text-xs text-muted-foreground">
+          {t("Tyle porcji pokażą przepisy i lista zakupów. Zapisane na tym urządzeniu.")}
+        </p>
+        <ChoiceRow
+          label={t("Dla ilu osób gotujesz?")}
+          options={[1, 2, 3, 4, 5, 6]}
+          value={people}
+          onChange={actions.setPeople}
+        />
       </div>
 
       <div className="border-b border-border py-5">

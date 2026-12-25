@@ -1,37 +1,37 @@
-import { useLanguage } from "@/lib/language";
-import { DrinkTracker } from "@/components/DrinkTracker";
-import { useJournalStatus } from "@/components/DailyJournalSync";
-import { useAuthState } from "@/lib/auth-state";
-import { Link } from "@tanstack/react-router";
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { DateStrip } from "@/components/DateStrip";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
+import { Activity, CalendarDays, Check, Droplet, Flame, Repeat, ShoppingBag } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { Chapsik } from "@/components/Brand";
+import { useJournalStatus } from "@/components/DailyJournalSync";
+import { DateStrip } from "@/components/DateStrip";
+import { DishLine, DishRow } from "@/components/DishRow";
+import { DishPhoto } from "@/components/DishPhoto";
+import { DrinkTracker } from "@/components/DrinkTracker";
+import { FirstSteps } from "@/components/FirstSteps";
+import { HardDay } from "@/components/HardDay";
 import { MissingMeal } from "@/components/MissingMeal";
-import { RecipeCard } from "@/components/RecipeCard";
+import { SwapMeal } from "@/components/SwapMeal";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import {
-  DEFAULT_SELECTION,
-} from "@/lib/diet-data";
-import { resolveMealEntry } from "@/lib/meal-entry";
-import { useApprovedRecipes } from "@/lib/imported-recipes";
-import {
-  useMealSlots,
-  useDailyTarget,
   actions,
+  shiftDate,
   todayISO,
+  useDailyTarget,
   useDay,
   useHydrated,
+  useMealSlots,
   useStore,
 } from "@/lib/app-store";
-import {
-  Droplet,
-  Flame,
-  ShoppingBag,
-  Activity,
-} from "lucide-react";
+import { useAuthState } from "@/lib/auth-state";
+import { findEntry, nextMeal, type CookbookEntry } from "@/lib/cookbook";
+import { DEFAULT_SELECTION, MEAL_LABELS, type MealCategory } from "@/lib/diet-data";
+import { useApprovedRecipes } from "@/lib/imported-recipes";
+import { useLanguage } from "@/lib/language";
+import { showToast } from "@/lib/toast";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -63,66 +63,266 @@ export const Route = createFileRoute("/")({
   component: TodayPage,
 });
 function TodayPage() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const hydrated = useHydrated();
+  const { ready } = useAuthState();
+  const { rows, isLoading } = useApprovedRecipes();
   const [date, setDate] = useState(todayISO());
+  const [picking, setPicking] = useState(false);
+  const isNew = useStore(
+    (s) => !s.introDone && !Object.keys(s.days).length && !s.favorites.length,
+  );
+  const isToday = date === todayISO();
+
+  // Only a new user waits here, to be sure there is no saved plan.
+  if (hydrated && isNew && (!ready || isLoading))
+    return (
+      <AppShell>
+        <p role="status" className="py-10 text-center text-muted-foreground">
+          {t("Wczytywanie przepisów")}
+        </p>
+      </AppShell>
+    );
+  if (hydrated && isNew && !rows.length)
+    return (
+      <AppShell>
+        <FirstSteps />
+      </AppShell>
+    );
+
   return (
-    <AppShell title={t("Co dziś na chaps?")}>
-      <DateStrip date={date} setDate={setDate} />
-      {hydrated && <DayContent date={date} />}
+    <AppShell
+      wide
+      title={
+        isToday
+          ? t("Co dziś na chaps?")
+          : new Intl.DateTimeFormat(locale, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              timeZone: "UTC",
+            })
+              .format(new Date(date))
+              .replace(/^./, (letter) => letter.toUpperCase())
+      }
+      right={
+        <>
+          {!isToday && (
+            <Button size="sm" variant="ghost" onClick={() => setDate(todayISO())}>
+              {t("Wróć do dziś")}
+            </Button>
+          )}
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t("Wybierz inny dzień")}
+            title={t("Wybierz inny dzień")}
+            aria-expanded={picking}
+            onClick={() => setPicking((open) => !open)}
+          >
+            <CalendarDays aria-hidden />
+          </Button>
+        </>
+      }
+    >
+      {picking && <DateStrip date={date} setDate={setDate} />}
+      {hydrated && <DayContent key={date} date={date} isToday={isToday} />}
     </AppShell>
   );
 }
-function DayContent({ date }: { date: string }) {
+
+type PlannedMeal = { slot: MealCategory; id: string; entry: CookbookEntry | null; eaten: boolean };
+
+function DayContent({ date, isToday }: { date: string; isToday: boolean }) {
+  const { t } = useLanguage();
+  const day = useDay(date);
+  const slots = useMealSlots();
+  const { rows } = useApprovedRecipes();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const meals: PlannedMeal[] = slots.map((slot) => {
+    const id = day.selection[slot] ?? DEFAULT_SELECTION[slot];
+    return { slot, id, entry: findEntry(id, rows), eaten: Boolean(day.eaten[slot]) };
+  });
+  const nextSlot = nextMeal(slots, day.eaten, isToday ? new Date().getHours() : null);
+  const next = meals.find((meal) => meal.slot === nextSlot);
+  const rest = meals.filter((meal) => meal !== next);
+
+  const markEaten = ({ slot, eaten }: PlannedMeal) => {
+    actions.setEaten(date, slot, !eaten);
+    if (!eaten)
+      showToast(`${t("Zjedzone")}: ${t(MEAL_LABELS[slot])}`, () => actions.setEaten(date, slot, false));
+  };
+
+  return (
+    <div className="gap-10 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+      <div className="space-y-8">
+        {!next ? (
+          <DayDone date={date} isToday={isToday} />
+        ) : next.entry ? (
+          <NextMeal
+            key={next.slot}
+            date={date}
+            meal={next}
+            entry={next.entry}
+            onEaten={() => {
+              markEaten(next);
+              heading.current?.focus({ preventScroll: true });
+            }}
+          />
+        ) : (
+          <MissingMeal category={next.slot} />
+        )}
+
+        {rest.length > 0 && (
+          <section>
+            <h2 ref={heading} tabIndex={-1} className="text-xl outline-none">
+              {t(next ? "Reszta dnia" : "Zjedzone")}
+            </h2>
+            <ul className="mt-2">
+              {rest.map((meal) => (
+                <li key={meal.slot} className="border-b border-border">
+                  {meal.entry ? (
+                    <DishRow
+                      entry={meal.entry}
+                      search={{ date, posilek: meal.slot }}
+                      note={<DishLine entry={meal.entry} meal={meal.slot} />}
+                      done={meal.eaten}
+                      action={
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-pressed={meal.eaten}
+                          aria-label={`${t("Zjedzone")}: ${t(MEAL_LABELS[meal.slot])}`}
+                          title={t("Zjedzone")}
+                          onClick={() => markEaten(meal)}
+                          className={`rounded-full border-2 ${meal.eaten ? "border-primary bg-primary text-primary-foreground" : "border-input text-input"}`}
+                        >
+                          <Check aria-hidden className="!size-5" />
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <div className="py-3">
+                      <MissingMeal category={meal.slot} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {isToday && next && <HardDay date={date} meal={next.slot} currentId={next.id} />}
+      </div>
+      <DayDetails date={date} meals={meals} />
+    </div>
+  );
+}
+
+function NextMeal({
+  date,
+  meal,
+  entry,
+  onEaten,
+}: {
+  date: string;
+  meal: PlannedMeal;
+  entry: CookbookEntry;
+  onEaten: () => void;
+}) {
+  const { t } = useLanguage();
+  const link = {
+    to: "/przepis/$id",
+    params: { id: entry.recipe.id },
+    search: { date, posilek: meal.slot },
+  } as const;
+  return (
+    <section
+      aria-labelledby="next-meal"
+      className="-mx-5 overflow-hidden bg-primary text-background [--ring:var(--highlight)] sm:mx-0 sm:rounded-2xl"
+    >
+      <Link {...link} tabIndex={-1} aria-hidden="true" className="block">
+        <DishPhoto entry={entry} credit eager className="aspect-[4/3] text-foreground lg:aspect-[16/10]" />
+      </Link>
+      <div className="p-5 sm:p-6">
+        <DishLine entry={entry} meal={meal.slot} />
+        <h2 id="next-meal" className="mt-1 text-[1.65rem]">
+          {entry.recipe.name}
+        </h2>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          <Button asChild className="flex-1 bg-background text-foreground hover:bg-highlight-soft">
+            <Link {...link}>{t("Zobacz przepis")}</Link>
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={onEaten}
+            className="flex-1 border-[1.5px] border-background not-aria-pressed:hover:bg-foreground/25"
+          >
+            <Check aria-hidden /> {t("Zjedzone")}
+          </Button>
+          <SwapMeal date={date} category={meal.slot} currentId={meal.id}>
+            <Button variant="ghost" className="w-full not-aria-pressed:hover:bg-foreground/25">
+              <Repeat aria-hidden /> {t("Zamień na inne danie")}
+            </Button>
+          </SwapMeal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DayDone({ date, isToday }: { date: string; isToday: boolean }) {
+  const { t } = useLanguage();
+  const slots = useMealSlots();
+  const { rows } = useApprovedRecipes();
+  const tomorrow = useDay(shiftDate(date, 1));
+  const first = findEntry(tomorrow.selection[slots[0]] ?? DEFAULT_SELECTION[slots[0]], rows);
+  return (
+    <section className="rounded-2xl bg-highlight-soft px-6 pt-7 text-center">
+      <h2 className="text-2xl">
+        {t(isToday ? "Na dziś wszystko" : "Wszystkie posiłki zjedzone")}
+      </h2>
+      {isToday && first && (
+        <p className="mt-1">
+          {t("Jutro na początek:")} {first.recipe.name}.
+        </p>
+      )}
+      <Chapsik className="mx-auto mt-3 w-48" />
+    </section>
+  );
+}
+
+/** Numbers and notes of the day. They follow the meals on a phone and sit beside them on a computer. */
+function DayDetails({ date, meals }: { date: string; meals: PlannedMeal[] }) {
+  const { t } = useLanguage();
   const { userId } = useAuthState();
   const { status: journalStatus } = useJournalStatus();
-  const { t } = useLanguage();
   const target = useDailyTarget();
   const day = useDay(date);
   const hydrationTarget = useStore((s) => s.hydrationTarget);
-  const slots = useMealSlots();
-  const { rows } = useApprovedRecipes();
   const totals = useMemo(() => {
-    let kcal = 0;
-    let eatenKcal = 0;
-    let eatenProtein = 0;
-    let eatenFat = 0;
-    let eatenCarbs = 0;
-    let eatenCount = 0;
-    for (const cat of slots) {
-      const recipe = resolveMealEntry(day.selection[cat] ?? DEFAULT_SELECTION[cat], rows);
-      if (recipe) {
-        kcal += recipe.macros.kcal;
-        if (day.eaten[cat]) {
-          eatenKcal += recipe.macros.kcal;
-          eatenProtein += recipe.macros.protein;
-          eatenFat += recipe.macros.fat;
-          eatenCarbs += recipe.macros.carbs;
-          eatenCount++;
-        }
-      }
+    const sum = { kcal: 0, protein: 0, fat: 0, carbs: 0, count: 0 };
+    for (const { entry, eaten } of meals) {
+      if (!entry || !eaten) continue;
+      sum.kcal += entry.recipe.macros.kcal;
+      sum.protein += entry.recipe.macros.protein;
+      sum.fat += entry.recipe.macros.fat;
+      sum.carbs += entry.recipe.macros.carbs;
+      sum.count++;
     }
-    return {
-      kcal,
-      eatenKcal,
-      eatenProtein,
-      eatenFat,
-      eatenCarbs,
-      eatenCount,
-    };
-  }, [day, slots, rows]);
+    return sum;
+  }, [meals]);
   return (
-    <div className="space-y-5">
-      {/* Summary grid */}
+    <div className="mt-10 space-y-5 lg:mt-0">
+      <h2 className="text-xl">{t("Twój dzień w liczbach")}</h2>
       <div className="grid grid-cols-2 gap-3 [&>div:last-child]:col-span-2 min-[400px]:grid-cols-3 min-[400px]:[&>div:last-child]:col-span-1">
         <StatCard
           icon={<Flame className="h-4 w-4" />}
           label={t("Kalorie")}
-          value={`${totals.eatenKcal}`}
+          value={`${totals.kcal}`}
           suffix={` / ${target.kcal} kcal`}
-          progress={(totals.eatenKcal / target.kcal) * 100}
+          progress={(totals.kcal / target.kcal) * 100}
         />
-
         <StatCard
           icon={<Droplet className="h-4 w-4" />}
           label={t("Nawodnienie")}
@@ -130,82 +330,44 @@ function DayContent({ date }: { date: string }) {
           suffix={` / ${hydrationTarget} ml`}
           progress={(day.hydration / hydrationTarget) * 100}
         />
-
         <StatCard
-          icon={<span className="text-xs font-bold">✓</span>}
+          icon={<Check className="h-4 w-4" />}
           label={t("Posiłki")}
-          value={`${totals.eatenCount}/${slots.length}`}
+          value={`${totals.count}/${meals.length}`}
           suffix={t(" zjedzone")}
-          progress={(totals.eatenCount / slots.length) * 100}
+          progress={(totals.count / meals.length) * 100}
         />
       </div>
 
-      {/* Macros on eaten meals */}
-      <div className="border-b border-border py-5">
+      <div className="border-b border-border pb-5">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-lg">{t("Makrosk\u0142adniki")}</h2>
-          <span className="text-xs text-muted-foreground">
-            {t("ze zjedzonych posi\u0142k\xF3w")}
-          </span>
+          <h2 className="text-lg">{t("Makroskładniki")}</h2>
+          <span className="text-xs text-muted-foreground">{t("ze zjedzonych posiłków")}</span>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <MacroBar
             label={t("Białko")}
-            value={totals.eatenProtein}
+            value={totals.protein}
             target={target.protein}
             color="bg-macro-protein"
           />
           <MacroBar
             label={t("Tłuszcz")}
-            value={totals.eatenFat}
+            value={totals.fat}
             target={target.fat}
             color="bg-macro-fat"
           />
           <MacroBar
             label={t("Węgle")}
-            value={totals.eatenCarbs}
+            value={totals.carbs}
             target={target.carbs}
             color="bg-macro-carbs"
           />
         </div>
       </div>
-
-      {/* Water & shopping list */}
-      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-        <Button asChild variant="outline">
-          <Link to="/zakupy" search={{ date }}>
-            <ShoppingBag className="h-4 w-4" /> {t("Lista zakupów")}
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/historia">{t("Historia dni")}</Link>
-        </Button>
-      </div>
       <DrinkTracker date={date} />
 
-      {/* Meals */}
-      <div className="space-y-3">
-        <h2 className="text-lg">
-          {t("Plan dnia")}
-        </h2>
-        {slots.map((cat) => {
-          const recipe = resolveMealEntry(day.selection[cat] ?? DEFAULT_SELECTION[cat], rows);
-          if (!recipe) return <MissingMeal key={cat} category={cat} />;
-          return (
-            <RecipeCard
-              key={cat}
-              recipe={recipe}
-              category={cat}
-              date={date}
-              eaten={day.eaten[cat]}
-              importedRows={rows}
-            />
-          );
-        })}
-      </div>
-
-      {/* Wellness: stress */}
-      <div className="border-b border-border py-5">
+      <div className="border-b border-border pb-5">
         <div className="mb-3 flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Activity className="h-4 w-4" />
@@ -215,17 +377,16 @@ function DayContent({ date }: { date: string }) {
         <StressTracker date={date} value={day.stress} />
       </div>
 
-      {/* Notes */}
-      <div className="border-b border-border py-5">
+      <div className="border-b border-border pb-5">
         <h2 className="mb-2 text-lg">{t("Wnioski z dnia")}</h2>
         <p className="mb-2 text-xs text-muted-foreground">
-          {t("Nastr\xF3j, trawienie, samopoczucie\u2026")}
+          {t("Nastrój, trawienie, samopoczucie…")}
         </p>
         <Textarea
           aria-label={t("Wnioski z dnia")}
           value={day.notes}
           onChange={(e) => actions.setNotes(date, e.target.value)}
-          placeholder={t("Jak się dziś czułeś/aś?")}
+          placeholder={t("Jak się dziś czujesz?")}
           className="min-h-[100px]"
         />
         <p role="status" className="mt-2 text-xs text-muted-foreground">
@@ -236,9 +397,21 @@ function DayContent({ date }: { date: string }) {
           )}
         </p>
       </div>
+
+      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+        <Button asChild variant="outline">
+          <Link to="/zakupy" search={{ date }}>
+            <ShoppingBag className="h-4 w-4" /> {t("Lista zakupów")}
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/historia">{t("Historia dni")}</Link>
+        </Button>
+      </div>
     </div>
   );
 }
+
 function MacroBar({
   label,
   value,

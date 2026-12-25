@@ -10,7 +10,7 @@ const items = [
     to: "/posilki",
     label: "Przepisy",
     icon: BookOpen,
-    also: ["/odkrywaj", "/fodmap", "/import"],
+    also: ["/przepis", "/fodmap", "/import"],
   },
   { to: "/zakupy", label: "Zakupy", icon: ShoppingBag, also: [] },
 ] as const;
@@ -27,7 +27,7 @@ export function MainNav() {
       <Logo className="mb-8 ml-3 hidden h-8 w-auto text-brand lg:block" />
       <div className="mx-auto grid max-w-xl grid-cols-4 px-1.5 lg:grid-cols-1 lg:gap-1 lg:px-0">
         {items.map(({ to, label, icon: Icon, also }) => {
-          const active = pathname === to || (also as readonly string[]).includes(pathname);
+          const active = pathname === to || also.some((path) => pathname.startsWith(path));
           return (
             <Link
               key={to}

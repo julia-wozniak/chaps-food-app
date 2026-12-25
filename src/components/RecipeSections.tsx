@@ -2,9 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useLanguage } from "@/lib/language";
 
 const sections = [
-  { to: "/posilki", label: "Na dziś i z PDF" },
-  { to: "/odkrywaj", label: "Katalog" },
-  { to: "/fodmap", label: "Produkty" },
+  { to: "/posilki", label: "Dania" },
+  { to: "/fodmap", label: "Produkty i FODMAP" },
 ] as const;
 
 /** Links between the screens that share the Przepisy tab. */

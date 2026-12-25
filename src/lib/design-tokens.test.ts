@@ -27,6 +27,7 @@ describe("design tokens meet WCAG AA", () => {
     ["secondary-foreground", "secondary"], ["destructive-foreground", "destructive"], ["brand", "background"],
     ["success-foreground", "success-soft"], ["warning-foreground", "warning-soft"], ["danger-foreground", "danger-soft"],
     ["nodata-foreground", "nodata-soft"], ["source-foreground", "source-soft"], ["ai-foreground", "ai-soft"],
+    ["background", "primary"], ["foreground", "highlight"], ["foreground", "highlight-soft"], ["background", "foreground"],
   ])("text %s on %s", (text, surface) => expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5));
   it.each([
     ["input", "background"], ["input", "card"], ["ring", "background"],

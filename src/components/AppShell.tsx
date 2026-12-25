@@ -11,7 +11,8 @@ export function AppShell({
   right,
   wide = false,
 }: {
-  title: string;
+  /** Leave out when the page has its own h1, e.g. under a photo. */
+  title?: string;
   children: ReactNode;
   right?: ReactNode;
   wide?: boolean;
@@ -44,10 +45,12 @@ export function AppShell({
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className={`${width} px-5 pb-6 pt-1 outline-none sm:px-6`}>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[1.75rem] leading-tight">{t(title)}</h1>
-          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
-        </div>
+        {title && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[1.75rem] leading-tight">{t(title)}</h1>
+            {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+          </div>
+        )}
         {children}
       </main>
       <MainNav />

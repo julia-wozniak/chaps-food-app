@@ -16,6 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthStateContext } from "@/lib/auth-state";
 import { ProfileSync } from "@/components/ProfileSync";
+import { Toaster } from "@/components/Toaster";
 import { setStoreOwner } from "@/lib/app-store";
 
 import appCss from "../styles.css?url";
@@ -193,6 +194,7 @@ function RootComponent() {
             ) : (
               <Outlet />
             )}
+            <Toaster />
           </ReminderProvider>
         </AuthStateContext.Provider>
       </LanguageProvider>

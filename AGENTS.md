@@ -15,3 +15,7 @@
 - AppShell owns the primary landmark and optional wide planning layout; shared buttons provide accessible focus and touch sizing across screens.
 - LanguageProvider owns device-local interface language and an explicit translation dictionary; preserve original recipe/PDF content and never translate stored user data.
 - ReminderProvider provides opt-in device-local Notifications while the app is open; never claim background push delivery without a messaging integration.
+- Every screen reads dishes through src/lib/cookbook.ts (CookbookEntry), whether built in or imported; a dish without its own photo shows an empty plate, never a photo of another dish.
+- Portions multiply the printed amounts in code (src/lib/portions.ts); text that can't be multiplied safely stays as printed with "× n", and the FODMAP level always uses the recipe's own amount.
+- Number of people and the first-steps flag are device-local store fields, not profile columns; search and filters, portions and the cooking step live in the URL.
+- Cooking timers count to a clock time in sessionStorage and ring only while the cooking screen is open; never promise background alarms.

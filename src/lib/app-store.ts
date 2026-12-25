@@ -22,7 +22,12 @@ type Store = {
   hydrationTarget: number;
   mealsPerDay: number;
   kcalTarget: number;
+  /** How many people the user cooks for. Kept on this device. */
+  people: number;
+  introDone: boolean;
 };
+
+export const MAX_PEOPLE = 8;
 
 const STORAGE_KEY = "fodmap-app-v1";
 let storageKey = STORAGE_KEY;
@@ -56,6 +61,8 @@ const INITIAL_STORE: Store = {
   hydrationTarget: 2000,
   mealsPerDay: 4,
   kcalTarget: DAILY_TARGET.kcal,
+  people: 1,
+  introDone: false,
 };
 
 let store: Store = INITIAL_STORE;
@@ -224,6 +231,14 @@ export const actions = {
   },
   setMealsPerDay(n: number) {
     store = { ...store, mealsPerDay: Math.max(3, Math.min(5, n)) };
+    notify();
+  },
+  setPeople(n: number) {
+    store = { ...store, people: Math.max(1, Math.min(MAX_PEOPLE, Math.round(n) || 1)) };
+    notify();
+  },
+  finishIntro() {
+    store = { ...store, introDone: true };
     notify();
   },
   setKcalTarget(kcal: number) {

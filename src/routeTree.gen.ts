@@ -21,6 +21,8 @@ import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TydzienRouteImport } from './routes/tydzien'
 import { Route as ZakupyRouteImport } from './routes/zakupy'
+import { Route as GotujIdRouteImport } from './routes/gotuj.$id'
+import { Route as PrzepisIdRouteImport } from './routes/przepis.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +84,16 @@ const ZakupyRoute = ZakupyRouteImport.update({
   path: '/zakupy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GotujIdRoute = GotujIdRouteImport.update({
+  id: '/gotuj/$id',
+  path: '/gotuj/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrzepisIdRoute = PrzepisIdRouteImport.update({
+  id: '/przepis/$id',
+  path: '/przepis/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -96,6 +108,8 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
   '/zakupy': typeof ZakupyRoute
+  '/gotuj/$id': typeof GotujIdRoute
+  '/przepis/$id': typeof PrzepisIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,6 +124,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
   '/zakupy': typeof ZakupyRoute
+  '/gotuj/$id': typeof GotujIdRoute
+  '/przepis/$id': typeof PrzepisIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,6 +141,8 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
   '/zakupy': typeof ZakupyRoute
+  '/gotuj/$id': typeof GotujIdRoute
+  '/przepis/$id': typeof PrzepisIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +159,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tydzien'
     | '/zakupy'
+    | '/gotuj/$id'
+    | '/przepis/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +175,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tydzien'
     | '/zakupy'
+    | '/gotuj/$id'
+    | '/przepis/$id'
   id:
     | '__root__'
     | '/'
@@ -169,6 +191,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tydzien'
     | '/zakupy'
+    | '/gotuj/$id'
+    | '/przepis/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -184,6 +208,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TydzienRoute: typeof TydzienRoute
   ZakupyRoute: typeof ZakupyRoute
+  GotujIdRoute: typeof GotujIdRoute
+  PrzepisIdRoute: typeof PrzepisIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -272,6 +298,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ZakupyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gotuj/$id': {
+      id: '/gotuj/$id'
+      path: '/gotuj/$id'
+      fullPath: '/gotuj/$id'
+      preLoaderRoute: typeof GotujIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/przepis/$id': {
+      id: '/przepis/$id'
+      path: '/przepis/$id'
+      fullPath: '/przepis/$id'
+      preLoaderRoute: typeof PrzepisIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -288,6 +328,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TydzienRoute: TydzienRoute,
   ZakupyRoute: ZakupyRoute,
+  GotujIdRoute: GotujIdRoute,
+  PrzepisIdRoute: PrzepisIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
