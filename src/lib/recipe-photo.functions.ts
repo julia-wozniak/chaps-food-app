@@ -1,68 +1,118 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { claimAiUsage } from "./ai-usage";
+import { AiLimitError, claimAiUsage } from "./ai-usage";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { importedRecipeSchema, recipeExtractionSchema } from "./recipe-import-schema";
-import { buildRecipePhotoPrompt, photoRecipeHash, PHOTO_BUCKET } from "./recipe-photo";
+import { importedRecipeSchema } from "./recipe-import-schema";
+import { buildRecipePhotoPrompt, photoRecipeHash, PHOTO_BACKGROUND_MS, PHOTO_BUCKET } from "./recipe-photo";
+
+/** Safely below the 300 s a server function may run, counting the ordering itself. */
+const COLLECT_MS = 240_000;
 
 export const listRecipePhotos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value: unknown) => z.object({ importId: z.string().uuid() }).parse(value))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ context }) => {
     const { data: rows, error } = await context.supabase.from("recipe_photo_jobs")
-      .select("id,recipe_hash,status,storage_path,accepted,error_message,created_at")
-      .eq("owner_id", context.userId).eq("import_id", data.importId).order("created_at", { ascending: false });
+      .select("id,import_id,recipe_hash,status,storage_path,accepted,error_message,created_at")
+      .eq("owner_id", context.userId).order("created_at", { ascending: false });
     if (error) throw new Error("Nie udało się wczytać zdjęć.");
     return rows;
   });
 
-export const generateRecipePhoto = createServerFn({ method: "POST" })
+/**
+ * Orders photos of the caller's own saved recipes and returns at once; the photos are collected
+ * in the background. Never orders a second photo while one is being made.
+ */
+export const orderRecipePhotos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => z.object({
-    importId: z.string().uuid(), recipe: importedRecipeSchema, requestId: z.string().uuid(),
-    consent: z.literal(true), regenerate: z.boolean(),
+    recipeIds: z.array(z.string().uuid()).min(1).max(100),
+    consent: z.literal(true),
+    /** Set only by "Zrób nowe": without it a recipe that already has a photo is left alone. */
+    again: z.boolean(),
   }).parse(value))
   .handler(async ({ data, context }) => {
-    const { data: source, error: sourceError } = await context.supabase.from("recipe_pdf_imports")
-      .select("id,status,result").eq("id", data.importId).eq("owner_id", context.userId).single();
-    if (sourceError || !source || !["review", "saved"].includes(source.status)) throw new Error("Najpierw otwórz własny ukończony import.");
-    const hash = await photoRecipeHash(data.recipe);
-    // Generate only from a saved review version, never arbitrary browser-supplied content.
-    const recipes = recipeExtractionSchema.parse(source.result).recipes;
-    const hashes = await Promise.all(recipes.map(photoRecipeHash));
-    if (!hashes.includes(hash)) throw new Error("Zapisz zmiany przepisu przed wygenerowaniem zdjęcia.");
-    const { data: prior, error: priorError } = await context.supabase.from("recipe_photo_jobs")
-      .select("id,status,request_id").eq("owner_id", context.userId).eq("import_id", data.importId).eq("recipe_hash", hash);
-    if (priorError) throw new Error("Nie udało się sprawdzić poprzednich generacji.");
-    if (prior.some((job) => job.request_id === data.requestId)) return { id: prior.find((job) => job.request_id === data.requestId)?.id };
-    if (prior.some((job) => ["processing", "unknown"].includes(job.status))) throw new Error("Poprzednia generacja ma niepotwierdzony wynik. Nie ponawiamy płatnej operacji; sprawdź jej rozliczenie.");
-    if (prior.some((job) => job.status === "ready") && !data.regenerate) throw new Error("Zdjęcie już istnieje. Nową wersję zamów przez „Wygeneruj ponownie”.");
+    const { supabase, userId } = context;
     const key = process.env["FAL_KEY"];
-    if (!key) throw new Error("Generowanie zdjęć jest chwilowo niedostępne.");
-    const { generateFalPhoto, FalPhotoError } = await import("./fal-photo.server");
-    await claimAiUsage(context.supabase, "photo");
-    const { data: job, error: insertError } = await context.supabase.from("recipe_photo_jobs")
-      .insert({ owner_id: context.userId, import_id: data.importId, recipe_hash: hash, request_id: data.requestId })
-      .select("id").single();
-    if (insertError || !job) throw new Error("Nie rozpoczęto generowania. Sprawdź historię zdjęć przed ponowieniem.");
-    try {
-      const { bytes, contentType, extension } = await generateFalPhoto(buildRecipePhotoPrompt(data.recipe), key);
-      const path = `${context.userId}/${data.importId}/${job.id}.${extension}`;
-      const { error: uploadError } = await context.supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType, upsert: false });
-      if (uploadError) throw new Error("Zdjęcie powstało, ale zapis nie powiódł się. Nie generuj go ponownie bez sprawdzenia.");
-      const { error: updateError } = await context.supabase.from("recipe_photo_jobs")
-        .update({ status: "ready", storage_path: path }).eq("id", job.id).eq("owner_id", context.userId);
-      if (updateError) throw new Error("Nie potwierdzono zapisu zdjęcia. Nie ponawiaj generowania.");
-      return { id: job.id };
-    } catch (error) {
-      const uncertain = !(error instanceof FalPhotoError) || error.uncertain;
-      const message = error instanceof FalPhotoError ? error.message
-        : "Nie potwierdzono generowania lub zapisu zdjęcia. Operacja mogła zostać naliczona w Fal.ai; nie ponawiaj jej bez sprawdzenia.";
-      console.error("Recipe photo failed", { jobId: job.id, uncertain });
-      await context.supabase.from("recipe_photo_jobs").update({ status: uncertain ? "unknown" : "failed", error_message: message })
-        .eq("id", job.id).eq("owner_id", context.userId);
-      throw new Error(message);
+    if (!key) throw new Error("Robienie zdjęć jest chwilowo niedostępne.");
+    // The recipe text comes from the database, never from the browser.
+    const [recipes, jobs] = await Promise.all([
+      supabase.from("recipes").select("id,import_id,content").eq("owner_id", userId).in("id", data.recipeIds),
+      supabase.from("recipe_photo_jobs").select("import_id,recipe_hash,status").eq("owner_id", userId),
+    ]);
+    if (recipes.error || jobs.error) throw new Error("Nie udało się sprawdzić przepisów. Nic nie zamówiono.");
+    const taken = new Set(jobs.data
+      .filter((job) => job.status === "processing" || job.status === "unknown" || (job.status === "ready" && !data.again))
+      .map((job) => `${job.import_id} ${job.recipe_hash}`));
+
+    const { orderFalPhoto, FalPhotoError } = await import("./fal-photo.server");
+    const { collectPhotos, failPhoto } = await import("./recipe-photo-jobs.server");
+    const ordered: { id: string; import_id: string; provider_request_id: string }[] = [];
+    let problem: string | null = null;
+    let stop = false;
+    const queue = [...recipes.data];
+    const work = async () => {
+      for (let row = queue.shift(); row && !stop; row = queue.shift()) {
+        if (!row.import_id) continue;
+        const recipe = importedRecipeSchema.parse(row.content);
+        const hash = await photoRecipeHash(recipe);
+        const slot = `${row.import_id} ${hash}`;
+        if (taken.has(slot)) continue;
+        taken.add(slot);
+        try {
+          await claimAiUsage(supabase, "photo");
+        } catch (error) {
+          problem = error instanceof AiLimitError ? error.message : "Nie udało się sprawdzić dziennego limitu AI. Spróbuj później.";
+          stop = true;
+          return;
+        }
+        // The database allows one unfinished photo per recipe, so two open tabs can't both pay.
+        const { data: job, error } = await supabase.from("recipe_photo_jobs")
+          .insert({ owner_id: userId, import_id: row.import_id, recipe_hash: hash, request_id: crypto.randomUUID() })
+          .select("id").single();
+        if (error || !job) {
+          problem ??= "Części zdjęć nie udało się zamówić. Spróbuj ponownie.";
+          continue;
+        }
+        try {
+          const id = await orderFalPhoto(buildRecipePhotoPrompt(recipe), key);
+          const photo = { id: job.id, import_id: row.import_id, provider_request_id: id };
+          ordered.push(photo);
+          // Kept in the database too, so a later visit can collect the photo if this server stops.
+          await supabase.from("recipe_photo_jobs").update({ provider_request_id: id })
+            .eq("id", job.id).eq("owner_id", userId);
+        } catch (error) {
+          const message = error instanceof FalPhotoError ? error.message : "Nie udało się zamówić zdjęcia.";
+          await failPhoto(supabase, userId, job.id, message);
+          problem = message;
+          if (!(error instanceof FalPhotoError) || error.stop) stop = true;
+        }
+      }
+    };
+    await Promise.all([work(), work(), work(), work()]);
+    if (ordered.length) {
+      const { runInBackground } = await import("./background.server");
+      runInBackground(collectPhotos(supabase, userId, ordered, key, COLLECT_MS));
     }
+    return { ordered: ordered.length, problem: problem as string | null };
+  });
+
+/** Finishes photos whose server stopped before collecting them. Orders nothing. */
+export const collectRecipePhotos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: jobs, error } = await supabase.from("recipe_photo_jobs")
+      .select("id,import_id,provider_request_id").eq("owner_id", userId).eq("status", "processing")
+      .lt("created_at", new Date(Date.now() - PHOTO_BACKGROUND_MS).toISOString());
+    if (error) throw new Error("Nie udało się wczytać zdjęć.");
+    const key = process.env["FAL_KEY"];
+    if (!key || !jobs.length) return { left: jobs.length };
+    const { collectPhotos, failPhoto } = await import("./recipe-photo-jobs.server");
+    // Without the order's id there is nothing to ask for.
+    await Promise.all(jobs.filter((job) => !job.provider_request_id).map((job) =>
+      failPhoto(supabase, userId, job.id, "Zamówienie zdjęcia zostało przerwane. Operacja mogła zostać naliczona.")));
+    const known = jobs.flatMap((job) => job.provider_request_id ? [{ ...job, provider_request_id: job.provider_request_id }] : []);
+    return { left: await collectPhotos(supabase, userId, known, key) };
   });
 
 export const acceptRecipePhoto = createServerFn({ method: "POST" })
@@ -72,5 +122,24 @@ export const acceptRecipePhoto = createServerFn({ method: "POST" })
     const { data: row, error } = await context.supabase.from("recipe_photo_jobs")
       .update({ accepted: true }).eq("id", data.id).eq("owner_id", context.userId).eq("status", "ready").select("id").single();
     if (error || !row) throw new Error("Nie udało się zatwierdzić zdjęcia.");
+    return { id: row.id };
+  });
+
+/** Deletes a photo the person didn't accept. An older accepted photo comes back. */
+export const rejectRecipePhoto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: unknown) => z.object({ id: z.string().uuid() }).parse(value))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("recipe_photo_jobs")
+      .select("id,storage_path").eq("id", data.id).eq("owner_id", context.userId)
+      .eq("status", "ready").eq("accepted", false).single();
+    if (error || !row) throw new Error("Nie udało się odrzucić zdjęcia.");
+    if (row.storage_path) {
+      const { error: fileError } = await context.supabase.storage.from(PHOTO_BUCKET).remove([row.storage_path]);
+      if (fileError) throw new Error("Nie udało się odrzucić zdjęcia.");
+    }
+    const { error: updateError } = await context.supabase.from("recipe_photo_jobs")
+      .update({ status: "failed", storage_path: null, error_message: null }).eq("id", row.id).eq("owner_id", context.userId);
+    if (updateError) throw new Error("Nie udało się odrzucić zdjęcia.");
     return { id: row.id };
   });

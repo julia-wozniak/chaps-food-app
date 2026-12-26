@@ -147,6 +147,7 @@ export type Database = {
           id: string
           import_id: string
           owner_id: string
+          provider_request_id: string | null
           recipe_hash: string
           request_id: string
           status: string
@@ -159,6 +160,7 @@ export type Database = {
           id?: string
           import_id: string
           owner_id: string
+          provider_request_id?: string | null
           recipe_hash: string
           request_id: string
           status?: string
@@ -171,6 +173,7 @@ export type Database = {
           id?: string
           import_id?: string
           owner_id?: string
+          provider_request_id?: string | null
           recipe_hash?: string
           request_id?: string
           status?: string

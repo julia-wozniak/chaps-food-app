@@ -21,6 +21,7 @@ import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TydzienRouteImport } from './routes/tydzien'
 import { Route as ZakupyRouteImport } from './routes/zakupy'
+import { Route as ZdjeciaRouteImport } from './routes/zdjecia'
 import { Route as GotujIdRouteImport } from './routes/gotuj.$id'
 import { Route as PrzepisIdRouteImport } from './routes/przepis.$id'
 
@@ -84,6 +85,11 @@ const ZakupyRoute = ZakupyRouteImport.update({
   path: '/zakupy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZdjeciaRoute = ZdjeciaRouteImport.update({
+  id: '/zdjecia',
+  path: '/zdjecia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GotujIdRoute = GotujIdRouteImport.update({
   id: '/gotuj/$id',
   path: '/gotuj/$id',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
   '/zakupy': typeof ZakupyRoute
+  '/zdjecia': typeof ZdjeciaRoute
   '/gotuj/$id': typeof GotujIdRoute
   '/przepis/$id': typeof PrzepisIdRoute
 }
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
   '/zakupy': typeof ZakupyRoute
+  '/zdjecia': typeof ZdjeciaRoute
   '/gotuj/$id': typeof GotujIdRoute
   '/przepis/$id': typeof PrzepisIdRoute
 }
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/tydzien': typeof TydzienRoute
   '/zakupy': typeof ZakupyRoute
+  '/zdjecia': typeof ZdjeciaRoute
   '/gotuj/$id': typeof GotujIdRoute
   '/przepis/$id': typeof PrzepisIdRoute
 }
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tydzien'
     | '/zakupy'
+    | '/zdjecia'
     | '/gotuj/$id'
     | '/przepis/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tydzien'
     | '/zakupy'
+    | '/zdjecia'
     | '/gotuj/$id'
     | '/przepis/$id'
   id:
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tydzien'
     | '/zakupy'
+    | '/zdjecia'
     | '/gotuj/$id'
     | '/przepis/$id'
   fileRoutesById: FileRoutesById
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TydzienRoute: typeof TydzienRoute
   ZakupyRoute: typeof ZakupyRoute
+  ZdjeciaRoute: typeof ZdjeciaRoute
   GotujIdRoute: typeof GotujIdRoute
   PrzepisIdRoute: typeof PrzepisIdRoute
 }
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ZakupyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zdjecia': {
+      id: '/zdjecia'
+      path: '/zdjecia'
+      fullPath: '/zdjecia'
+      preLoaderRoute: typeof ZdjeciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gotuj/$id': {
       id: '/gotuj/$id'
       path: '/gotuj/$id'
@@ -328,6 +348,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TydzienRoute: TydzienRoute,
   ZakupyRoute: ZakupyRoute,
+  ZdjeciaRoute: ZdjeciaRoute,
   GotujIdRoute: GotujIdRoute,
   PrzepisIdRoute: PrzepisIdRoute,
 }

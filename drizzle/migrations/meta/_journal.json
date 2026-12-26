@@ -64,6 +64,20 @@
       "when": 1798151974377,
       "tag": "0008_recipes_with_stable_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798250000009,
+      "tag": "0009_background_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798250000010,
+      "tag": "0010_photo_limit",
+      "breakpoints": true
     }
   ]
 }

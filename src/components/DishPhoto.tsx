@@ -4,7 +4,7 @@ import type { MealCategory } from "@/lib/diet-data";
 import { useLanguage } from "@/lib/language";
 import type { ImportedRow } from "@/lib/meal-entry";
 import { RECIPE_IMAGES } from "@/lib/meal-media";
-import { useRecipePhotos, useRecipePhotoUrl } from "@/lib/recipe-photo-query";
+import { useRecipePhoto, useRecipePhotoUrl } from "@/lib/recipe-photo-query";
 import { cn } from "@/lib/utils";
 
 /** Behind an empty plate, so a shelf of dishes without photos isn't one repeated picture. */
@@ -51,10 +51,10 @@ export function DishPhoto({
 }
 
 function OwnPhoto({ row, credit }: { row: ImportedRow; credit: boolean }) {
-  const { accepted } = useRecipePhotos(row.import_id, row.recipe);
+  const { accepted } = useRecipePhoto(row.import_id, row.recipe);
   const { data: src } = useRecipePhotoUrl(accepted);
   return src ? (
-    <Picture src={src} name={row.recipe.name} credit={credit && "Ilustracja AI"} eager />
+    <Picture src={src} name={row.recipe.name} credit={credit && "Zdjęcie AI"} eager />
   ) : (
     <Plate />
   );

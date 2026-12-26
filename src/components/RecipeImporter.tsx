@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthState } from "@/lib/auth-state";
-import { FileText, Upload, LoaderCircle, Check, Mail, LogOut, Trash2 } from "lucide-react";
+import { Camera, FileText, Upload, LoaderCircle, Check, Mail, LogOut, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,10 +22,8 @@ import {
   extractPdfRecipes,
   listRecipeImports,
   saveRecipeImport,
-  saveRecipeReview,
 } from "@/lib/recipe-import.functions";
 import { DAILY_AI_LIMITS } from "@/lib/ai-usage";
-import { RecipePhoto } from "@/components/RecipePhoto";
 import {
   MAX_PDF_BYTES,
   type ImportedRecipe,
@@ -39,7 +37,6 @@ export function RecipeImporter() {
   const extract = useServerFn(extractPdfRecipes);
   const list = useServerFn(listRecipeImports);
   const save = useServerFn(saveRecipeImport);
-  const saveReview = useServerFn(saveRecipeReview);
   const removeImport = useServerFn(deleteRecipeImport);
   const fileInput = useRef<HTMLInputElement>(null);
   const pdfUrl = useRef<string | null>(null);
@@ -315,20 +312,6 @@ export function RecipeImporter() {
                 </span>
               </summary>
               <div className="mt-4 space-y-4">
-                {importId && (
-                  <RecipePhoto
-                    key={`${importId}-${recipe.id ?? index}`}
-                    importId={importId}
-                    recipe={recipe}
-                    editable
-                    prepare={async () => {
-                      await saveReview({ data: { id: importId, result } });
-                      await queryClient.invalidateQueries({
-                        queryKey: ["approved-recipes", userId],
-                      });
-                    }}
-                  />
-                )}
                 <label className="block space-y-1 text-xs font-medium">
                   {t("Nazwa przepisu")}
                   <Input
@@ -471,9 +454,16 @@ export function RecipeImporter() {
                 : t("Zatwierdź i zapisz przepisy")}
           </Button>
           {saved && (
-            <Button asChild variant="outline" className="w-full">
-              <Link to="/posilki">{t("Zobacz w Posi\u0142kach")}</Link>
-            </Button>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button asChild>
+                <Link to="/zdjecia">
+                  <Camera aria-hidden /> {t("Dodaj zdjęcia dań")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/posilki">{t("Zobacz w Posi\u0142kach")}</Link>
+              </Button>
+            </div>
           )}
         </section>
       )}

@@ -142,18 +142,6 @@ export const saveRecipeImport = createServerFn({ method: "POST" })
     return { id: saved.id };
   });
 
-export const saveRecipeReview = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), result: recipeExtractionSchema }).parse(input))
-  .handler(async ({ data, context }) => {
-    // Preserve approval state; approved collection synchronization stays transactional.
-    const { data: saved, error } = await context.supabase.from("recipe_pdf_imports")
-      .update({ result: data.result }).eq("id", data.id).eq("owner_id", context.userId)
-      .in("status", ["review", "saved"]).select("id").single();
-    if (error || !saved) throw new Error("Nie udało się zapisać aktualnej wersji przepisu.");
-    return { id: saved.id };
-  });
-
 /** Deletes an import with its recipes and photos. */
 export const deleteRecipeImport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

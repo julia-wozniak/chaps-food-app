@@ -27,7 +27,7 @@ Today, Plan, Recipes and Shopping are the four tabs. Profile opens from the icon
 
 Other features:
 
-- **AI recipe photos.** Generate a photo for a recipe on demand with Fal.ai FLUX Schnell. Photos are stored privately for your account.
+- **AI recipe photos.** Order photos for your imported recipes with one click (Nano Banana 2.1 through Fal.ai), see the cost first, and accept each photo yourself. They are made in the background, so the page can be closed, and stored privately for your account.
 - **Swap and mark eaten.** Recipes imported from a PDF go to the meal the PDF named. They count toward calories and macros, and show up in the week grid, shopping list and day history.
 - **Sync across devices.** Settings, daily logs and recipes are saved to your account. Guests can use the app with data stored on their device.
 - **Reminders.** Opt-in meal and water reminders, shown while the app is open. There are no background push notifications.

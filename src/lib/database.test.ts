@@ -115,6 +115,26 @@ describe("daily AI limits", () => {
     expect(claims).toEqual(["ok", "ok", "ok", "user_limit"]);
     await expect(as(BEN, "delete from ai_usage_events")).rejects.toThrow(/permission denied/);
   });
+  it("allows 40 photos a day per person and 60 for everyone together", async () => {
+    const claim = async (user: string, times: number) =>
+      (await as(user, `select claim_ai_usage('photo') as r from generate_series(1,${times})`)).map((row) => row.r);
+    const count = (answers: string[], answer: string) => answers.filter((a) => a === answer).length;
+    const ben = await claim(BEN, 41);
+    expect([count(ben, "ok"), count(ben, "user_limit")]).toEqual([40, 1]);
+    const anna = await claim(ANNA, 21);
+    expect([count(anna, "ok"), count(anna, "global_limit")]).toEqual([20, 1]);
+  });
+});
+
+describe("photos being made", () => {
+  it("allows one unfinished photo per recipe, so nobody pays twice", async () => {
+    const add = () => as(ANNA, "insert into recipe_photo_jobs(owner_id,import_id,recipe_hash,request_id,provider_request_id) values($1,$2,'h',gen_random_uuid(),'order') returning id", [ANNA, plan]);
+    const [job] = await add();
+    await expect(add()).rejects.toThrow(/photo_unresolved_job/);
+    expect(await as(BEN, "update recipe_photo_jobs set accepted=true where id=$1 returning id", [job!.id])).toEqual([]);
+    await as(ANNA, "update recipe_photo_jobs set status='ready' where id=$1", [job!.id]);
+    await add();
+  });
 });
 
 describe("deleting data", () => {

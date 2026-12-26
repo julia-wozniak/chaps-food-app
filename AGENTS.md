@@ -4,7 +4,7 @@
 - Approved recipe JSON is synchronized to an owner-scoped collection by an invoker database trigger in the approval transaction; this prevents partial saves and duplicate entries on repeated approval.
 - Root owns the auth subscription and shares identity with import and collection views; collection query keys include the owner and are cleared on sign-out to prevent stale private results.
 - Unit tests use a separate Vitest configuration without the server-function transform so handler mocks test application logic rather than generated RPC stubs.
-- Recipe photos use authenticated on-demand Fal.ai FLUX Schnell calls with server-only FAL_KEY and durable owner-scoped jobs; a fetch-based server helper makes one inference request without retries, and unresolved jobs block replay to avoid duplicate charges.
+- Recipe photos (/zdjecia) are ordered from saved recipes in Fal.ai's queue (Nano Banana 2.1, server-only FAL_KEY, no retries). The ordering server collects them after its response with waitUntil; Fal.ai keeps results for about an hour, so usePhotoUpdates collects leftovers on the next visit. One unfinished photo per recipe is enforced by a unique index, and nothing is shown on a dish before the person accepts it.
 - Photo associations use a hash of recipe name, ingredients and preparation rather than array position; edits and deletions cannot attach an old image to a different dish.
 - Store private photo object paths and create signed URLs in the authenticated browser; expiring links never become persistent recipe data.
 - Account settings live in owner-scoped profiles with an auth signup trigger; browser queries use RLS and profile settings sync to the existing store so all meal views share the account targets.

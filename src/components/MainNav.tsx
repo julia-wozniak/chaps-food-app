@@ -10,7 +10,7 @@ const items = [
     to: "/posilki",
     label: "Przepisy",
     icon: BookOpen,
-    also: ["/przepis", "/fodmap", "/import"],
+    also: ["/przepis", "/fodmap", "/import", "/zdjecia"],
   },
   { to: "/zakupy", label: "Zakupy", icon: ShoppingBag, also: [] },
 ] as const;

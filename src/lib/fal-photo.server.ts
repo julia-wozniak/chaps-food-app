@@ -1,66 +1,99 @@
 import { z } from "zod";
 
-const FAL_ENDPOINT = "https://fal.run/fal-ai/flux/schnell";
+/** Photos are ordered in Fal.ai's queue, so making them doesn't need an open page or connection. */
+const FAL_MODEL = "https://queue.fal.run/google/nano-banana-2.1";
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const BILLED = "Operacja mogła zostać naliczona.";
 
+/** The photo will not come: the order was refused, failed or got lost. */
 export class FalPhotoError extends Error {
-  constructor(message: string, public readonly uncertain: boolean) {
+  constructor(
+    message: string,
+    /** The same refusal would meet every other photo, so don't order more. */
+    public readonly stop = false,
+  ) {
     super(message);
     this.name = "FalPhotoError";
   }
 }
 
-const resultSchema = z.object({
-  images: z.array(z.object({ url: z.string().url() })).min(1),
-  has_nsfw_concepts: z.array(z.boolean()).optional(),
-});
+const requestId = z.string().regex(/^[\w-]{8,100}$/);
+const statusSchema = z.object({ status: z.string() });
+const resultSchema = z.object({ images: z.array(z.object({ url: z.string().url() })).min(1) });
+const authorization = (key: string) => ({ Authorization: `Key ${key}` });
 
-export async function generateFalPhoto(prompt: string, key: string) {
-  // One synchronous request, with no SDK retries or provider fallback.
-  const response = await fetch(FAL_ENDPOINT, {
-    method: "POST",
-    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      prompt, image_size: "square_hd", num_images: 1, num_inference_steps: 4,
-      output_format: "jpeg", enable_safety_checker: true,
-    }),
-    signal: AbortSignal.timeout(120_000),
-    redirect: "manual",
-  });
+/** Orders one photo, without retries, and returns the order's id. */
+export async function orderFalPhoto(prompt: string, key: string) {
+  let response: Response;
+  try {
+    response = await fetch(FAL_MODEL, {
+      method: "POST",
+      headers: {
+        ...authorization(key),
+        "Content-Type": "application/json",
+        "X-Fal-No-Retry": "1",
+        // CHAPS keeps its own private copy, so Fal.ai's can go after a day.
+        "X-Fal-Object-Lifecycle-Preference": JSON.stringify({ expiration_duration_seconds: 86_400 }),
+      },
+      body: JSON.stringify({ prompt, aspect_ratio: "1:1", resolution: "1K", output_format: "jpeg", num_images: 1 }),
+      signal: AbortSignal.timeout(30_000),
+      redirect: "manual",
+    });
+  } catch {
+    throw new FalPhotoError(`Nie wiadomo, czy zamówienie zdjęcia dotarło do Fal.ai. ${BILLED}`, true);
+  }
   if (!response.ok) {
     // For the owner: 402 means no Fal.ai funds, 401 or 403 a rejected key.
-    console.error("Fal.ai request failed", { status: response.status });
-    // Do not echo provider bodies: they can contain credentials or private recipe text.
-    const rejected = [400, 401, 402, 403, 404, 422, 429].includes(response.status);
-    const message = response.status === 402
-      ? "Generowanie zdjęć jest chwilowo niedostępne."
-      : response.status === 401 || response.status === 403
-        ? "Generowanie zdjęć jest chwilowo niedostępne."
-        : response.status === 429
-          ? "Fal.ai chwilowo nie przyjmuje kolejnych zdjęć. Spróbuj później."
-          : rejected ? `Fal.ai odrzuciło generowanie zdjęcia (HTTP ${response.status}).`
-            : "Wynik Fal.ai jest niepotwierdzony; operacja mogła zostać naliczona. Nie ponawiaj jej bez sprawdzenia.";
-    throw new FalPhotoError(message, !rejected);
+    // Never log or show the body: it can contain credentials or private recipe text.
+    console.error("Fal.ai order failed", { status: response.status });
+    if ([401, 402, 403].includes(response.status))
+      throw new FalPhotoError("Robienie zdjęć jest chwilowo niedostępne.", true);
+    if (response.status === 429)
+      throw new FalPhotoError("Fal.ai chwilowo nie przyjmuje kolejnych zdjęć. Spróbuj później.", true);
+    if (response.status < 500) throw new FalPhotoError("Fal.ai odrzuciło zamówienie zdjęcia.");
+    throw new FalPhotoError(`Fal.ai nie potwierdziło zamówienia zdjęcia. ${BILLED}`, true);
   }
-  const result = resultSchema.parse(await response.json());
-  if (result.has_nsfw_concepts?.some(Boolean)) {
-    throw new FalPhotoError("Fal.ai zatrzymało zdjęcie przez filtr bezpieczeństwa. Operacja mogła zostać naliczona.", true);
+  const parsed = z.object({ request_id: requestId }).safeParse(await response.json().catch(() => null));
+  if (!parsed.success) throw new FalPhotoError(`Fal.ai nie potwierdziło zamówienia zdjęcia. ${BILLED}`, true);
+  return parsed.data.request_id;
+}
+
+/**
+ * The finished JPEG, or null while it is still being made. Throws FalPhotoError when the photo
+ * will not come, and any other error when it is worth asking again: asking is free.
+ */
+export async function collectFalPhoto(id: string, key: string): Promise<Uint8Array | null> {
+  const url = `${FAL_MODEL}/requests/${requestId.parse(id)}`;
+  const ask = (address: string) =>
+    fetch(address, { headers: authorization(key), signal: AbortSignal.timeout(20_000), redirect: "manual" });
+  const lost = () => new FalPhotoError(`Zdjęcie nie zostało odebrane na czas. ${BILLED}`);
+
+  const status = await ask(`${url}/status`);
+  if (status.status === 404) throw lost();
+  if (!status.ok) throw new Error(`Fal.ai status ${status.status}`);
+  if (statusSchema.parse(await status.json()).status !== "COMPLETED") return null;
+
+  const response = await ask(url);
+  if (response.status === 404) throw lost();
+  if ([401, 403, 429].includes(response.status)) throw new Error(`Fal.ai result ${response.status}`);
+  if (response.status === 422) throw new FalPhotoError("AI odmówiło zrobienia tego zdjęcia.");
+  if (!response.ok) throw new FalPhotoError(`Fal.ai nie zrobiło zdjęcia. ${BILLED}`);
+  const result = resultSchema.safeParse(await response.json());
+  const address = result.success && result.data.images[0] ? new URL(result.data.images[0].url) : null;
+  // Provider output is untrusted: never fetch arbitrary addresses from the server.
+  if (!address || address.protocol !== "https:" || address.username || address.password || address.port ||
+      !(address.hostname === "fal.media" || address.hostname.endsWith(".fal.media"))) {
+    throw new FalPhotoError(`Fal.ai zwróciło nieobsługiwany adres zdjęcia. ${BILLED}`);
   }
-  const first = result.images[0];
-  if (!first) throw new FalPhotoError("Fal.ai nie zwróciło zdjęcia. Operacja mogła zostać naliczona.", true);
-  const url = new URL(first.url);
-  // Provider output is untrusted: never fetch arbitrary URLs with app credentials.
-  if (url.protocol !== "https:" || url.username || url.password || url.port ||
-      !(url.hostname === "fal.media" || url.hostname.endsWith(".fal.media"))) {
-    throw new FalPhotoError("Fal.ai zwróciło nieobsługiwany adres zdjęcia. Nie ponawiaj generowania bez sprawdzenia.", true);
-  }
-  const image = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
-  if (!image.ok) throw new FalPhotoError("Zdjęcie powstało, ale nie udało się go pobrać. Nie ponawiaj generowania bez sprawdzenia.", true);
-  const contentType = image.headers.get("content-type")?.split(";")[0]?.trim();
-  if (contentType !== "image/jpeg") throw new FalPhotoError("Fal.ai zwróciło nieobsługiwany format zdjęcia.", true);
-  if (Number(image.headers.get("content-length")) > MAX_IMAGE_BYTES || !image.body) {
-    throw new FalPhotoError("Nie udało się pobrać zdjęcia w dozwolonym rozmiarze.", true);
-  }
+  return download(address);
+}
+
+async function download(address: URL) {
+  // No credentials here: the image server doesn't need the key.
+  const image = await fetch(address, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+  if (!image.ok || !image.body) throw new Error(`Fal.ai image ${image.status}`);
+  const tooBig = () => new FalPhotoError(`Zdjęcie przekracza dozwolony rozmiar. ${BILLED}`);
+  if (Number(image.headers.get("content-length")) > MAX_IMAGE_BYTES) throw tooBig();
   const reader = image.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -70,15 +103,14 @@ export async function generateFalPhoto(prompt: string, key: string) {
     size += value.byteLength;
     if (size > MAX_IMAGE_BYTES) {
       await reader.cancel();
-      throw new FalPhotoError("Zdjęcie przekracza dozwolony rozmiar. Nie ponawiaj generowania bez sprawdzenia.", true);
+      throw tooBig();
     }
     chunks.push(value);
   }
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
-    throw new FalPhotoError("Fal.ai nie zwróciło poprawnego pliku JPEG.", true);
-  }
-  return { bytes, contentType, extension: "jpg" };
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
+    throw new FalPhotoError(`Fal.ai nie zwróciło poprawnego pliku JPEG. ${BILLED}`);
+  return bytes;
 }
