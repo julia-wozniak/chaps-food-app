@@ -17,7 +17,7 @@ The interface is in Polish by default. You can switch it to English in **Profile
 | Recipes: catalogue | `/odkrywaj` | Browse built-in recipes and save favourites |
 | Recipes: foods | `/fodmap` | FODMAP level by portion, only for foods with a recorded source (none yet) |
 | Shopping | `/zakupy` | Ingredients for a chosen day, with items to tick off |
-| PDF import | `/import` | Upload a meal-plan PDF; AI extracts the recipes for you to review and edit before saving |
+| PDF import | `/import` | Upload a meal-plan PDF and leave; AI reads it in the background. You check only the unclear places next to the PDF page, then approve the rest at once |
 | Progress | `/postepy` | Weight goal and progress |
 | History | `/historia` | Day-by-day log of meals, drinks and notes |
 | Profile | `/profil` | Calorie, meal count, water and weight goals; language; reminders; account |
@@ -111,9 +111,10 @@ roadmap.md         # current scope and progress
 ## Privacy and costs
 
 - Each user can read and write only their own data. Supabase row-level security enforces this.
-- From their profile, people can download their data as a JSON file and delete their account with everything in it. A single PDF import can be deleted with its recipes and photos.
-- Uploaded PDFs are sent to the Claude API for extraction and are not stored by the app.
-- Paid AI calls (PDF extraction and photos) are deduplicated by file or recipe hash. Calls are never retried automatically, even when the result is uncertain, so you are not charged twice.
+- From their profile, people can download their data as a JSON file and delete their account with everything in it. A single PDF import can be deleted with its file, recipes and photos.
+- Uploaded PDFs are read by the Claude API (Message Batches) and kept in a private Supabase bucket, so the page can be shown next to the recipe. Only the owner can open the file, and it can be deleted on its own at any time. Anthropic may keep a batch for up to 29 days; the app deletes it as soon as the recipes are saved.
+- AI never fills gaps: missing data is shown as missing, and doubts become questions that must be settled before approval.
+- Paid AI calls (PDF extraction and photos) are deduplicated by file or recipe hash. Calls are never retried automatically, even when the result is uncertain, so you are not charged twice. When some pages of a PDF fail, only those pages are ordered again.
 
 ## Roadmap
 

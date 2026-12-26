@@ -24,41 +24,48 @@ function setup({ photos = 1, removeError = null as unknown, row = null as unknow
     if (!removeError) files = files.filter((f) => !paths.some((p) => p.endsWith(`/${f.name}`)));
     return { error: removeError };
   });
+  let pdfs = [{ id: "p1", name: "plan.pdf" }];
+  const listPdfs = vi.fn(async () => ({ data: pdfs, error: null }));
+  const removePdfs = vi.fn(async (paths: string[]) => {
+    calls.push(`remove ${paths.join()}`);
+    pdfs = [];
+    return { error: null };
+  });
   const query = {
-    select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(),
     delete: vi.fn(() => { calls.push("delete import"); return query; }),
     maybeSingle: vi.fn().mockResolvedValue({ data: row, error: null }),
-    then: (resolve: (value: unknown) => unknown) => resolve({ error: null }),
+    then: (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null }),
   };
   const rpc = vi.fn(async (name: string) => { calls.push(name); return { error: null }; });
-  return { calls, remove, left: () => files.length, context: { userId: "anna", supabase: { rpc, from: () => query, storage: { from: () => ({ list, remove }) } } } };
+  return { calls, remove, left: () => files.length, context: { userId: "anna", supabase: { rpc, from: () => query, storage: { from: (bucket: string) => (bucket === "recipe-photos" ? { list, remove } : { list: listPdfs, remove: removePdfs }) } } } };
 }
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("deleting an account", () => {
-  it("removes every photo, then the account", async () => {
+  it("removes every photo and PDF, then the account", async () => {
     const s = setup({ photos: 250 });
     await run(deleteAccount, s.context);
-    expect(s.calls).toEqual(["remove 100", "remove 100", "remove 50", "delete_account"]);
+    expect(s.calls).toEqual(["remove 100", "remove 100", "remove 50", "remove anna/plan.pdf", "delete_account"]);
     expect(s.left()).toBe(0);
   });
-  it("keeps the account when photos could not be removed", async () => {
+  it("keeps the account when files could not be removed", async () => {
     const s = setup({ removeError: { message: "offline" } });
-    await expect(run(deleteAccount, s.context)).rejects.toThrow("Nie udało się usunąć zdjęć");
+    await expect(run(deleteAccount, s.context)).rejects.toThrow("Nie udało się usunąć plików");
     expect(s.calls).not.toContain("delete_account");
   });
 });
 
 describe("deleting an import", () => {
-  const row = { id: "import-1", status: "saved", created_at: new Date().toISOString() };
-  it("removes its photos first", async () => {
+  const row = { id: "import-1", storage_path: "anna/plan.pdf", read_started_at: null, provider_batch_id: null };
+  it("removes its photos and PDF first", async () => {
     const s = setup({ row });
     await run(deleteRecipeImport, s.context, { id: "import-1" });
-    expect(s.calls).toEqual(["remove 1", "delete import"]);
+    expect(s.calls).toEqual(["remove 1", "remove anna/plan.pdf", "delete import"]);
   });
   it("refuses while the PDF is being read", async () => {
-    const s = setup({ row: { ...row, status: "processing" } });
+    const s = setup({ row: { ...row, read_started_at: new Date().toISOString() } });
     await expect(run(deleteRecipeImport, s.context, { id: "import-1" })).rejects.toThrow("właśnie odczytywany");
     expect(s.calls).toEqual([]);
   });

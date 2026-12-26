@@ -83,8 +83,8 @@ describe("nextMeal", () => {
 });
 
 it("keeps only the PDF's own comment", () => {
-  expect(recipeComment(rows[0].recipe.notes)).toBe("");
+  expect(recipeComment(rows[0].recipe)).toBe("");
   expect(
-    recipeComment("Kolacja\nPROPOZYCJA 5\n476 kcal | B: 27 g\n\nKOMENTARZ DO PRZEPISU\nMożna też na zimno."),
+    recipeComment({ notes: "Kolacja\nPROPOZYCJA 5\n476 kcal | B: 27 g\n\nKOMENTARZ DO PRZEPISU\nMożna też na zimno." }),
   ).toBe("Można też na zimno.");
 });

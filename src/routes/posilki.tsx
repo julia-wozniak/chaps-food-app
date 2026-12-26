@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Chapsik } from "@/components/Brand";
 import { DishPhoto } from "@/components/DishPhoto";
 import { DishLine } from "@/components/DishRow";
+import { ImportNotice } from "@/components/ImportNotice";
 import { RecipeSections } from "@/components/RecipeSections";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ function CookbookPage() {
       }
     >
       <RecipeSections />
+      {hydrated && <ImportNotice />}
       {hydrated && <Cookbook />}
     </AppShell>
   );

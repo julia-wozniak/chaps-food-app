@@ -35,12 +35,13 @@ describe("private approved recipe collection", () => {
   it("approves the caller's reviewed import without rewriting source recipe data", async () => {
     const query = {
       update: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { result: { recipes: [recipe], warnings: [] }, read_started_at: null }, error: null }),
       single: vi.fn().mockResolvedValue({ data: { id: "import-1" }, error: null }),
     };
     const handler = saveRecipeImport as unknown as (args: unknown) => Promise<unknown>;
     const result = { recipes: [recipe], warnings: [] };
-    await handler({ data: { id: "import-1", result }, context: { userId: "owner-1", supabase: { from: () => query } } });
+    await handler({ data: { id: "import-1", result, removed: [], approve: true }, context: { userId: "owner-1", supabase: { from: () => query } } });
     expect(query.eq).toHaveBeenCalledWith("owner_id", "owner-1");
     expect(query.update).toHaveBeenCalledWith({ result, status: "saved" });
     expect(query.in).toHaveBeenCalledWith("status", ["review", "saved"]);

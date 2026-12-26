@@ -38,7 +38,7 @@ beforeAll(async () => {
   await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create schema storage;
     create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
-    create table storage.buckets(id text primary key, name text, public boolean);
+    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text);
     alter table storage.objects enable row level security;
     create function storage.foldername(n text) returns text[] language sql immutable as $$ select (string_to_array(n,'/'))[1:array_length(string_to_array(n,'/'),1)-1] $$;
@@ -137,6 +137,26 @@ describe("photos being made", () => {
   });
 });
 
+describe("stored PDFs", () => {
+  it("are private and reachable only in the person's own folder", async () => {
+    expect(await sql("select public, file_size_limit, allowed_mime_types from storage.buckets where id='meal-plan-pdfs'"))
+      .toEqual([{ public: false, file_size_limit: 20971520, allowed_mime_types: ["application/pdf"] }]);
+    const add = (user: string, folder: string) => as(user, "insert into storage.objects(bucket_id,name) values('meal-plan-pdfs',$1)", [`${folder}/plan.pdf`]);
+    await add(BEN, BEN);
+    await expect(add(BEN, ANNA)).rejects.toThrow(/row-level/);
+    expect(await as(ANNA, "select name from storage.objects where bucket_id='meal-plan-pdfs'")).toEqual([]);
+    expect(await as(BEN, "update storage.objects set name='x' where bucket_id='meal-plan-pdfs' returning name")).toEqual([]);
+    await as(ANNA, "delete from storage.objects where bucket_id='meal-plan-pdfs'");
+    await expect(as(BEN, "select delete_account()")).rejects.toThrow(/files must be deleted/);
+    expect(await as(BEN, "delete from storage.objects where bucket_id='meal-plan-pdfs' returning name")).toHaveLength(1);
+  });
+  it("keep a running read visible only to its owner", async () => {
+    await as(ANNA, "update recipe_pdf_imports set read_started_at=now(), provider_batch_id='b', parts='[]' where id=$1", [plan]);
+    expect(await as(BEN, "select provider_batch_id from recipe_pdf_imports where id=$1", [plan])).toEqual([]);
+    expect(await as(BEN, "update recipe_pdf_imports set provider_batch_id=null where id=$1 returning id", [plan])).toEqual([]);
+  });
+});
+
 describe("deleting data", () => {
   it("removes an import with its recipes", async () => {
     await as(ANNA, "delete from recipe_pdf_imports where id=$1", [plan]);
@@ -147,7 +167,7 @@ describe("deleting data", () => {
     await as(ANNA, "insert into daily_journals(owner_id,day) values($1,'2026-01-01')", [ANNA]);
     await as(ANNA, "insert into storage.objects(bucket_id,name) values('recipe-photos',$1)", [`${ANNA}/import/photo.jpg`]);
     await as(BEN, "delete from storage.objects");
-    await expect(as(ANNA, "select delete_account()")).rejects.toThrow(/photos must be deleted/);
+    await expect(as(ANNA, "select delete_account()")).rejects.toThrow(/files must be deleted/);
     await expect(as("", "select delete_account()", [], "anon")).rejects.toThrow(/permission denied/);
     await as(ANNA, "delete from storage.objects");
     await as(ANNA, "select delete_account()");

@@ -48,7 +48,7 @@ function RecipeView({ entry }: { entry: CookbookEntry }) {
   const portions = search.porcje ?? people;
   const setPortions = (porcje: number) =>
     void navigate({ search: (prev) => ({ ...prev, porcje }), replace: true, resetScroll: false });
-  const comment = row ? recipeComment(row.recipe.notes) : "";
+  const comment = row ? recipeComment(row.recipe) : "";
   const { kcal, protein, fat, carbs } = recipe.macros;
 
   return (
@@ -86,6 +86,7 @@ function RecipeView({ entry }: { entry: CookbookEntry }) {
             <span className="rounded-full bg-source-soft px-2.5 py-1 text-xs font-semibold text-source-foreground">
               {t("Z Twojego PDF")}
               {row.recipe.pages.length > 0 && `, ${t("strona")} ${row.recipe.pages.join(", ")}`}
+              {row.recipe.day && ` · ${row.recipe.day}`}
             </span>
           )}
           <Link to="/fodmap" className="rounded-full" title={t("Skąd to wiemy?")}>
@@ -149,6 +150,11 @@ function RecipeView({ entry }: { entry: CookbookEntry }) {
             ? t("1 to ilości dokładnie z przepisu.")
             : `${t("Ilości z przepisu pomnożone przez")} ${portions}. ${t("W opisie kroków zostają takie jak w przepisie.")}`}
         </p>
+        {row?.recipe.servings && (
+          <p className="mt-1 text-sm font-semibold">
+            {t("Liczba porcji w PDF")}: {row.recipe.servings}
+          </p>
+        )}
         <ul className="mt-2">
           {recipe.ingredients.map((i, index) => (
             <IngredientRow key={index} name={i.name} amount={i.amount} portions={portions} />

@@ -15,6 +15,7 @@ import {
   type ImportedRow,
 } from "./meal-entry";
 import { fold } from "./product-facts";
+import type { ImportedRecipe } from "./recipe-import-schema";
 
 /** One dish, built in or from the user's PDF, as every screen shows it. */
 export type CookbookEntry = {
@@ -113,9 +114,9 @@ export function nextMeal(
 }
 
 /** What the PDF says about the dish besides its label, proposal number and nutrition. */
-export function recipeComment(notes: string): string {
-  const { label } = importedRecipeMeta({ notes });
-  return notes
+export function recipeComment(recipe: Pick<ImportedRecipe, "notes" | "meal">): string {
+  const { label } = importedRecipeMeta(recipe);
+  return recipe.notes
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && line !== label && !/^propozycja\s*\d*$|^komentarz do przepisu$|\d\s*kcal/i.test(line))

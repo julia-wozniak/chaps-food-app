@@ -79,7 +79,7 @@ function Content({ userId }: { userId: string }) {
         {t("Twoje dane")}
       </h2>
       <p className="text-sm text-muted-foreground">
-        {t("Plik zawiera profil, importy, przepisy i dziennik. Zdjęcia nie są w nim zapisane.")}
+        {t("Plik zawiera profil, importy, przepisy i dziennik. Zdjęcia i pliki PDF nie są w nim zapisane.")}
       </p>
       <Button variant="outline" className="w-full" disabled={busy} onClick={download}>
         {busy ? (

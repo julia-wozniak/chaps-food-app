@@ -10,4 +10,8 @@ describe("importedRecipeMeta", () => {
   it("does not invent values when the PDF has none", () => {
     expect(importedRecipeMeta({ notes: "" })).toEqual({ label: "", kcal: null, protein: null, fat: null, carbs: null });
   });
+  it("uses the meal read on its own, and never guesses one from the notes when the PDF gives none", () => {
+    expect(importedRecipeMeta({ meal: "Kolacja", notes: "Podawaj na zimno" }).label).toBe("Kolacja");
+    expect(importedRecipeMeta({ meal: "", notes: "Podawaj na zimno" }).label).toBe("");
+  });
 });

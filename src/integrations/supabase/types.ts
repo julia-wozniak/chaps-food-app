@@ -110,8 +110,12 @@ export type Database = {
           owner_id: string
           original_result: Json | null
           page_count: number
+          parts: Json | null
+          provider_batch_id: string | null
+          read_started_at: string | null
           result: Json | null
           status: string
+          storage_path: string | null
         }
         Insert: {
           created_at?: string
@@ -122,8 +126,12 @@ export type Database = {
           owner_id: string
           original_result?: Json | null
           page_count: number
+          parts?: Json | null
+          provider_batch_id?: string | null
+          read_started_at?: string | null
           result?: Json | null
           status?: string
+          storage_path?: string | null
         }
         Update: {
           created_at?: string
@@ -134,8 +142,12 @@ export type Database = {
           owner_id?: string
           original_result?: Json | null
           page_count?: number
+          parts?: Json | null
+          provider_batch_id?: string | null
+          read_started_at?: string | null
           result?: Json | null
           status?: string
+          storage_path?: string | null
         }
         Relationships: []
       }
